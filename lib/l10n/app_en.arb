@@ -3,5 +3,17 @@
   "appName": "FitTrack",
   "foundationReady": "Application foundation is ready",
   "unexpectedError": "An unexpected error occurred.",
-  "retry": "Try again"
+  "retry": "Try again",
+  "authSubtitle": "Continue your training and nutrition plan where you left off.",
+  "signIn": "Sign in",
+  "signUp": "Create account",
+  "signOut": "Sign out",
+  "email": "Email",
+  "password": "Password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "invalidEmail": "Enter a valid email address.",
+  "passwordTooShort": "Password must be at least 8 characters.",
+  "authError": "The request could not be completed. Check your details and try again.",
+  "confirmationEmailSent": "A confirmation link was sent to your email address."
 }

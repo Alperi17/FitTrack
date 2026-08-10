@@ -121,6 +121,78 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Tekrar dene'**
   String get retry;
+
+  /// No description provided for @authSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Antrenman ve beslenme planına kaldığın yerden devam et.'**
+  String get authSubtitle;
+
+  /// No description provided for @signIn.
+  ///
+  /// In tr, this message translates to:
+  /// **'Giriş yap'**
+  String get signIn;
+
+  /// No description provided for @signUp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kayıt ol'**
+  String get signUp;
+
+  /// No description provided for @signOut.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çıkış yap'**
+  String get signOut;
+
+  /// No description provided for @email.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-posta'**
+  String get email;
+
+  /// No description provided for @password.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şifre'**
+  String get password;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şifreyi göster'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şifreyi gizle'**
+  String get hidePassword;
+
+  /// No description provided for @invalidEmail.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geçerli bir e-posta adresi gir.'**
+  String get invalidEmail;
+
+  /// No description provided for @passwordTooShort.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şifre en az 8 karakter olmalı.'**
+  String get passwordTooShort;
+
+  /// No description provided for @authError.
+  ///
+  /// In tr, this message translates to:
+  /// **'İşlem tamamlanamadı. Bilgilerini kontrol edip tekrar dene.'**
+  String get authError;
+
+  /// No description provided for @confirmationEmailSent.
+  ///
+  /// In tr, this message translates to:
+  /// **'Doğrulama bağlantısı e-posta adresine gönderildi.'**
+  String get confirmationEmailSent;
 }
 
 class _AppLocalizationsDelegate

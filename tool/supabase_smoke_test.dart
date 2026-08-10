@@ -21,7 +21,9 @@ Future<void> main() async {
         .timeout(const Duration(seconds: 20));
 
     if (rows.isEmpty) {
-      throw StateError('Supabase connection succeeded, but exercises is empty.');
+      throw StateError(
+        'Supabase connection succeeded, but exercises is empty.',
+      );
     }
 
     stdout.writeln('Supabase connection succeeded: ${rows.first['slug']}');
