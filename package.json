@@ -1,0 +1,7 @@
+{
+  "name": "fittrack-tools",
+  "private": true,
+  "devDependencies": {
+    "supabase": "2.113.0"
+  }
+}

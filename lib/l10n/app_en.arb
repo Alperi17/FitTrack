@@ -1,0 +1,7 @@
+{
+  "@@locale": "en",
+  "appName": "FitTrack",
+  "foundationReady": "Application foundation is ready",
+  "unexpectedError": "An unexpected error occurred.",
+  "retry": "Try again"
+}

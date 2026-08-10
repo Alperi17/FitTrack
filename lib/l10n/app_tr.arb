@@ -1,0 +1,7 @@
+{
+  "@@locale": "tr",
+  "appName": "FitTrack",
+  "foundationReady": "Uygulama altyapısı hazır",
+  "unexpectedError": "Beklenmeyen bir hata oluştu.",
+  "retry": "Tekrar dene"
+}
