@@ -3,6 +3,7 @@ import 'package:fittrack/features/auth/presentation/providers/auth_providers.dar
 import 'package:fittrack/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:fittrack/features/nutrition/presentation/screens/nutrition_screen.dart';
 import 'package:fittrack/features/programs/presentation/screens/program_screen.dart';
+import 'package:fittrack/features/progress/presentation/screens/progress_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -27,11 +28,7 @@ class _AppShellScreenState extends ConsumerState<AppShellScreen> {
       const DashboardScreen(),
       const ProgramScreen(),
       const NutritionScreen(),
-      const _ComingSoonView(
-        icon: Icons.insights_outlined,
-        title: 'İlerleme',
-        message: 'Ölçümlerin ve performans gelişimin burada görünecek.',
-      ),
+      const ProgressScreen(),
       _ProfileView(
         email: widget.userEmail ?? auth?.email,
         isLoading: authForm.isLoading,
@@ -77,52 +74,6 @@ class _AppShellScreenState extends ConsumerState<AppShellScreen> {
             selectedIcon: Icon(Icons.person),
             label: 'Profil',
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ComingSoonView extends StatelessWidget {
-  const _ComingSoonView({
-    required this.icon,
-    required this.title,
-    required this.message,
-  });
-
-  final IconData icon;
-  final String title;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const Spacer(),
-          Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  size: 52,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(height: 16),
-                Text(message, textAlign: TextAlign.center),
-              ],
-            ),
-          ),
-          const Spacer(),
         ],
       ),
     );
