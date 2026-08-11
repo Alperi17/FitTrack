@@ -1,6 +1,7 @@
 import 'package:fittrack/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:fittrack/features/auth/presentation/providers/auth_providers.dart';
 import 'package:fittrack/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:fittrack/features/nutrition/presentation/screens/nutrition_screen.dart';
 import 'package:fittrack/features/programs/presentation/screens/program_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,11 +26,7 @@ class _AppShellScreenState extends ConsumerState<AppShellScreen> {
     final pages = [
       const DashboardScreen(),
       const ProgramScreen(),
-      const _ComingSoonView(
-        icon: Icons.restaurant_menu,
-        title: 'Beslenme',
-        message: 'Ogunlerini ve gunluk makrolarini buradan yoneteceksin.',
-      ),
+      const NutritionScreen(),
       const _ComingSoonView(
         icon: Icons.insights_outlined,
         title: 'Ilerleme',
