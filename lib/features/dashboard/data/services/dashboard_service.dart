@@ -29,7 +29,7 @@ class DashboardService {
 
   Future<DashboardRawData> loadDashboard() async {
     final user = _client.auth.currentUser;
-    if (user == null) throw const AuthException('Oturum bulunamadi.');
+    if (user == null) throw const AuthException('Oturum bulunamadı.');
 
     final now = DateTime.now();
     final date = _date(now);
@@ -122,7 +122,7 @@ class DashboardService {
 
   Future<void> addWater(int amountMl) async {
     final user = _client.auth.currentUser;
-    if (user == null) throw const AuthException('Oturum bulunamadi.');
+    if (user == null) throw const AuthException('Oturum bulunamadı.');
     await _client.from('water_entries').insert({
       'user_id': user.id,
       'entry_date': _date(DateTime.now()),

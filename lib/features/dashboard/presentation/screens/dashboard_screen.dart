@@ -16,7 +16,7 @@ class DashboardScreen extends ConsumerWidget {
       if (next.hasError && !next.isLoading) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Su kaydi eklenemedi.')));
+        ).showSnackBar(const SnackBar(content: Text('Su kaydı eklenemedi.')));
       }
     });
     final summary = ref.watch(dashboardSummaryProvider);
@@ -24,7 +24,7 @@ class DashboardScreen extends ConsumerWidget {
     return summary.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, stackTrace) => AppErrorView(
-        message: 'Gunluk ozet yuklenemedi.',
+        message: 'Günlük özet yüklenemedi.',
         onRetry: () => ref.invalidate(dashboardSummaryProvider),
       ),
       data: (data) => RefreshIndicator(
@@ -73,9 +73,9 @@ class _DashboardHeader extends StatelessWidget {
     final now = DateTime.now();
     const weekdays = [
       'Pazartesi',
-      'Sali',
-      'Carsamba',
-      'Persembe',
+      'Salı',
+      'Çarşamba',
+      'Perşembe',
       'Cuma',
       'Cumartesi',
       'Pazar',
@@ -98,7 +98,7 @@ class _DashboardHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${weekdays[now.weekday - 1]}, bugun hedeflerine yaklas.',
+                  '${weekdays[now.weekday - 1]}, bugün hedeflerine yaklaş.',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -162,7 +162,7 @@ class _CalorieOverview extends StatelessWidget {
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.w800),
                     ),
-                    const Text('kcal alindi'),
+                    const Text('kcal alındı'),
                   ],
                 ),
               ],
@@ -174,7 +174,7 @@ class _CalorieOverview extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Gunluk kalori',
+                  'Günlük kalori',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -187,7 +187,7 @@ class _CalorieOverview extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'kcal kaldi',
+                  'kcal kaldı',
                   style: TextStyle(color: colors.onPrimaryContainer),
                 ),
                 const SizedBox(height: 8),
@@ -228,7 +228,7 @@ class _MacroOverview extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           _MacroRow(
-            label: 'Yag',
+            label: 'Yağ',
             consumed: data.consumedFat,
             target: data.fatTarget,
             color: const Color(0xFFD45B57),
@@ -293,7 +293,7 @@ class _WaterOverview extends ConsumerWidget {
     return _DashboardTile(
       icon: Icons.water_drop_outlined,
       iconColor: const Color(0xFF287DB5),
-      title: 'Su tuketimi',
+      title: 'Su tüketimi',
       subtitle:
           '${(data.consumedWaterMl / 1000).toStringAsFixed(1)} / ${(data.waterTargetMl / 1000).toStringAsFixed(1)} L',
       trailing: IconButton.filledTonal(
@@ -325,10 +325,10 @@ class _WorkoutOverview extends StatelessWidget {
     return _DashboardTile(
       icon: Icons.fitness_center,
       iconColor: const Color(0xFFE05A33),
-      title: hasWorkout ? data.todayWorkoutTitle! : 'Bugun dinlenme gunu',
+      title: hasWorkout ? data.todayWorkoutTitle! : 'Bugün dinlenme günü',
       subtitle: hasWorkout
-          ? '${data.todayWorkoutExerciseCount} egzersiz planlandi'
-          : 'Programinda bugune atanmis antrenman yok.',
+          ? '${data.todayWorkoutExerciseCount} egzersiz planlandı'
+          : 'Programında bugüne atanmış antrenman yok.',
       trailing: Icon(hasWorkout ? Icons.chevron_right : Icons.self_improvement),
     );
   }
@@ -342,7 +342,7 @@ class _ProgressOverview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final weight = data.currentWeightKg == null
-        ? 'Kayit yok'
+        ? 'Kayıt yok'
         : '${data.currentWeightKg!.toStringAsFixed(1)} kg';
     final target = data.targetWeightKg == null
         ? 'Hedef yok'
@@ -354,7 +354,7 @@ class _ProgressOverview extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Kisa ilerleme ozeti',
+            'Kısa ilerleme özeti',
             style: Theme.of(
               context,
             ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
@@ -364,7 +364,7 @@ class _ProgressOverview extends StatelessWidget {
             children: [
               Expanded(
                 child: _ProgressMetric(
-                  label: 'Guncel kilo',
+                  label: 'Güncel kilo',
                   value: weight,
                   icon: Icons.monitor_weight_outlined,
                 ),

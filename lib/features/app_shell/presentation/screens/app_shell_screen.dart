@@ -29,8 +29,8 @@ class _AppShellScreenState extends ConsumerState<AppShellScreen> {
       const NutritionScreen(),
       const _ComingSoonView(
         icon: Icons.insights_outlined,
-        title: 'Ilerleme',
-        message: 'Olcumlerin ve performans gelisimin burada gorunecek.',
+        title: 'İlerleme',
+        message: 'Ölçümlerin ve performans gelişimin burada görünecek.',
       ),
       _ProfileView(
         email: widget.userEmail ?? auth?.email,
@@ -70,7 +70,7 @@ class _AppShellScreenState extends ConsumerState<AppShellScreen> {
           NavigationDestination(
             icon: Icon(Icons.insights_outlined),
             selectedIcon: Icon(Icons.insights),
-            label: 'Ilerleme',
+            label: 'İlerleme',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
@@ -161,7 +161,7 @@ class _ProfileView extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Text(
-          email ?? 'FitTrack kullanicisi',
+          email ?? 'FitTrack kullanıcısı',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.titleMedium,
         ),
@@ -182,7 +182,7 @@ class _ProfileView extends StatelessWidget {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.logout),
-          label: const Text('Cikis yap'),
+          label: const Text('Çıkış yap'),
         ),
       ],
     );

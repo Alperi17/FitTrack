@@ -145,7 +145,7 @@ class ProgramService implements ProgramDataSource {
 
   User _requireUser() {
     final user = _client.auth.currentUser;
-    if (user == null) throw const AuthException('Oturum bulunamadi.');
+    if (user == null) throw const AuthException('Oturum bulunamadı.');
     return user;
   }
 }

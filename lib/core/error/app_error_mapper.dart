@@ -26,7 +26,7 @@ abstract final class AppErrorMapper {
     }
 
     return UnknownAppException(
-      'Beklenmeyen bir hata olustu.',
+      'Beklenmeyen bir hata oluştu.',
       cause: error,
       stackTrace: stackTrace,
     );
