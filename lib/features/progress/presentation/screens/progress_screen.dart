@@ -4,6 +4,7 @@ import 'package:fittrack/core/widgets/app_error_view.dart';
 import 'package:fittrack/features/progress/domain/models/progress_models.dart';
 import 'package:fittrack/features/progress/presentation/controllers/progress_controller.dart';
 import 'package:fittrack/features/progress/presentation/providers/progress_providers.dart';
+import 'package:fittrack/features/progress/presentation/widgets/progress_history_sections.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -92,7 +93,11 @@ class ProgressScreen extends ConsumerWidget {
                     onAddWeight: () => _openAddWeight(context),
                   ),
                   const SizedBox(height: 22),
-                  _NutritionSection(summary: data),
+                  WorkoutHistorySection(workouts: data.workoutHistory),
+                  const SizedBox(height: 22),
+                  PersonalRecordsSection(records: data.personalRecords),
+                  const SizedBox(height: 22),
+                  NutritionHistorySection(summary: data),
                 ],
               ),
             ),
@@ -427,84 +432,6 @@ class _WeightChart extends StatelessWidget {
 
   static String _shortDate(DateTime date) {
     return '${date.day}.${date.month.toString().padLeft(2, '0')}';
-  }
-}
-
-class _NutritionSection extends StatelessWidget {
-  const _NutritionSection({required this.summary});
-
-  final ProgressSummary summary;
-
-  @override
-  Widget build(BuildContext context) {
-    final target = summary.dailyCalorieTarget;
-    final average = summary.averageCalories;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Kalori özeti',
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: _NutritionMetric(
-                  label: 'Günlük hedef',
-                  value: target == null ? 'Hedef yok' : '$target kcal',
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _NutritionMetric(
-                  label: summary.nutritionLoggedDayCount == 0
-                      ? 'Kayıtlı gün ort.'
-                      : '${summary.nutritionLoggedDayCount} gün ort.',
-                  value: average == null
-                      ? 'Kayıt yok'
-                      : '${average.round()} kcal',
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _NutritionMetric extends StatelessWidget {
-  const _NutritionMetric({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-        ),
-      ],
-    );
   }
 }
 

@@ -65,6 +65,82 @@ void main() {
     expect(find.text('520 kcal'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('antrenman detayini ve kisisel rekorlari gosterir', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          progressRepositoryProvider.overrideWithValue(_DataRepository()),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(body: ProgressScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Antrenman geçmişi'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Çekiş günü'), findsOneWidget);
+    await tester.tap(find.text('Çekiş günü'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Antrenman detayı'), findsOneWidget);
+    expect(find.text('Lat Pulldown snapshot'), findsOneWidget);
+    expect(find.text('70 kg × 10 tekrar'), findsOneWidget);
+    expect(find.text('1200 kg'), findsWidgets);
+  });
+
+  testWidgets('tum PR turleri ve beslenme grafikleri gorunur', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          progressRepositoryProvider.overrideWithValue(_DataRepository()),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(body: ProgressScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Kişisel rekorlar'),
+      500,
+      scrollable: find.byType(Scrollable).first,
+    );
+    for (final label in [
+      'Maksimum ağırlık',
+      'Maksimum tekrar',
+      'Maksimum hacim',
+      'En uzun süre',
+      'Maksimum mesafe',
+      'En hızlı süre',
+      'En uzun mesafe',
+    ]) {
+      await tester.scrollUntilVisible(
+        find.text(label),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(label), findsOneWidget);
+    }
+    await tester.scrollUntilVisible(
+      find.text('Günlük kalori'),
+      500,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Makro dağılımı'), findsOneWidget);
+    expect(find.text('Mevcut günlük hedef'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _EmptyRepository implements ProgressRepository {
@@ -85,9 +161,14 @@ class _EmptyRepository implements ProgressRepository {
         totalCompletedWorkouts: 0,
         personalRecordCount: 0,
         dailyCalorieTarget: null,
+        proteinTargetG: null,
+        carbohydrateTargetG: null,
+        fatTargetG: null,
         averageCalories: null,
         nutritionLoggedDayCount: 0,
         weightHistory: const [],
+        workoutHistory: const [],
+        personalRecords: const [],
         nutritionHistory: const [],
       ),
     );
@@ -112,6 +193,9 @@ class _DataRepository implements ProgressRepository {
         totalCompletedWorkouts: 8,
         personalRecordCount: 3,
         dailyCalorieTarget: 3036,
+        proteinTargetG: 160,
+        carbohydrateTargetG: 250,
+        fatTargetG: 70,
         averageCalories: 520,
         nutritionLoggedDayCount: 1,
         weightHistory: [
@@ -126,8 +210,68 @@ class _DataRepository implements ProgressRepository {
             measuredAt: DateTime(2026, 8, 11),
           ),
         ],
+        workoutHistory: [
+          WorkoutHistoryItem(
+            id: 'workout-1',
+            title: 'Çekiş günü',
+            programName: 'Push Pull Legs',
+            dayName: 'Gün 2',
+            status: 'completed',
+            startedAt: DateTime(2026, 8, 10, 9),
+            endedAt: DateTime(2026, 8, 10, 10),
+            exercises: const [
+              WorkoutHistoryExercise(
+                id: 'exercise-1',
+                name: 'Lat Pulldown snapshot',
+                exerciseType: 'strength',
+                sortOrder: 1,
+                sets: [
+                  WorkoutHistorySet(
+                    id: 'set-1',
+                    setNumber: 1,
+                    weightKg: 70,
+                    reps: 10,
+                  ),
+                  WorkoutHistorySet(
+                    id: 'set-2',
+                    setNumber: 2,
+                    weightKg: 50,
+                    reps: 10,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+        personalRecords: [
+          for (final type in const [
+            'max_weight',
+            'max_reps',
+            'max_volume',
+            'max_duration',
+            'max_distance',
+            'fastest_time',
+            'longest_distance',
+          ])
+            PersonalRecordItem(
+              id: type,
+              exerciseName: type.startsWith('max_')
+                  ? 'Lat Pulldown'
+                  : 'Koşu Bandı',
+              recordType: type,
+              value: 70,
+              unit: 'kg',
+              achievedAt: DateTime(2026, 8, 10),
+            ),
+        ],
         nutritionHistory: [
-          DailyNutritionTotal(date: DateTime(2026, 8, 11), calories: 520),
+          DailyNutritionTotal(
+            date: DateTime(2026, 8, 11),
+            calories: 520,
+            proteinG: 35,
+            carbohydrateG: 60,
+            fatG: 20,
+          ),
         ],
       ),
     );

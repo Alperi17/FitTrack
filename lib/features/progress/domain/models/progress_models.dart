@@ -20,10 +20,111 @@ class WeightMeasurement {
 }
 
 class DailyNutritionTotal {
-  const DailyNutritionTotal({required this.date, required this.calories});
+  const DailyNutritionTotal({
+    required this.date,
+    required this.calories,
+    required this.proteinG,
+    required this.carbohydrateG,
+    required this.fatG,
+  });
 
   final DateTime date;
   final double calories;
+  final double proteinG;
+  final double carbohydrateG;
+  final double fatG;
+}
+
+class WorkoutHistorySet {
+  const WorkoutHistorySet({
+    required this.id,
+    required this.setNumber,
+    this.weightKg,
+    this.reps,
+    this.durationSeconds,
+    this.distanceKm,
+  });
+
+  final String id;
+  final int setNumber;
+  final double? weightKg;
+  final int? reps;
+  final int? durationSeconds;
+  final double? distanceKm;
+
+  double get volumeKg => (weightKg ?? 0) * (reps ?? 0);
+}
+
+class WorkoutHistoryExercise {
+  const WorkoutHistoryExercise({
+    required this.id,
+    required this.name,
+    required this.exerciseType,
+    required this.sortOrder,
+    required this.sets,
+  });
+
+  final String id;
+  final String name;
+  final String exerciseType;
+  final int sortOrder;
+  final List<WorkoutHistorySet> sets;
+
+  double get totalVolumeKg =>
+      sets.fold(0, (total, set) => total + set.volumeKg);
+}
+
+class WorkoutHistoryItem {
+  const WorkoutHistoryItem({
+    required this.id,
+    required this.title,
+    required this.programName,
+    required this.dayName,
+    required this.status,
+    required this.startedAt,
+    required this.endedAt,
+    required this.exercises,
+  });
+
+  final String id;
+  final String title;
+  final String? programName;
+  final String? dayName;
+  final String status;
+  final DateTime startedAt;
+  final DateTime? endedAt;
+  final List<WorkoutHistoryExercise> exercises;
+
+  int get durationSeconds {
+    final end = endedAt;
+    if (end == null) return 0;
+    final seconds = end.difference(startedAt).inSeconds;
+    return seconds < 0 ? 0 : seconds;
+  }
+
+  int get totalSetCount =>
+      exercises.fold(0, (total, exercise) => total + exercise.sets.length);
+
+  double get totalVolumeKg =>
+      exercises.fold(0, (total, exercise) => total + exercise.totalVolumeKg);
+}
+
+class PersonalRecordItem {
+  const PersonalRecordItem({
+    required this.id,
+    required this.exerciseName,
+    required this.recordType,
+    required this.value,
+    required this.unit,
+    required this.achievedAt,
+  });
+
+  final String id;
+  final String exerciseName;
+  final String recordType;
+  final double value;
+  final String unit;
+  final DateTime achievedAt;
 }
 
 class ProgressSummary {
@@ -37,9 +138,14 @@ class ProgressSummary {
     required this.totalCompletedWorkouts,
     required this.personalRecordCount,
     required this.dailyCalorieTarget,
+    required this.proteinTargetG,
+    required this.carbohydrateTargetG,
+    required this.fatTargetG,
     required this.averageCalories,
     required this.nutritionLoggedDayCount,
     required this.weightHistory,
+    required this.workoutHistory,
+    required this.personalRecords,
     required this.nutritionHistory,
   });
 
@@ -52,9 +158,14 @@ class ProgressSummary {
   final int totalCompletedWorkouts;
   final int personalRecordCount;
   final int? dailyCalorieTarget;
+  final double? proteinTargetG;
+  final double? carbohydrateTargetG;
+  final double? fatTargetG;
   final double? averageCalories;
   final int nutritionLoggedDayCount;
   final List<WeightMeasurement> weightHistory;
+  final List<WorkoutHistoryItem> workoutHistory;
+  final List<PersonalRecordItem> personalRecords;
   final List<DailyNutritionTotal> nutritionHistory;
 
   bool get isEmpty =>

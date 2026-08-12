@@ -73,9 +73,14 @@ const _emptySummary = ProgressSummary(
   totalCompletedWorkouts: 0,
   personalRecordCount: 0,
   dailyCalorieTarget: null,
+  proteinTargetG: null,
+  carbohydrateTargetG: null,
+  fatTargetG: null,
   averageCalories: null,
   nutritionLoggedDayCount: 0,
   weightHistory: [],
+  workoutHistory: [],
+  personalRecords: [],
   nutritionHistory: [],
 );
 
