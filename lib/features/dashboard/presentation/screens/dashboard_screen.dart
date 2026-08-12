@@ -4,6 +4,7 @@ import 'package:fittrack/core/widgets/app_error_view.dart';
 import 'package:fittrack/features/dashboard/domain/models/dashboard_summary.dart';
 import 'package:fittrack/features/dashboard/presentation/controllers/water_controller.dart';
 import 'package:fittrack/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:fittrack/features/exercises/presentation/screens/exercise_catalog_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -107,6 +108,16 @@ class _DashboardHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
+          IconButton.filledTonal(
+            tooltip: 'Egzersiz kataloğu',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (context) => const ExerciseCatalogScreen(),
+              ),
+            ),
+            icon: const Icon(Icons.menu_book_outlined),
+          ),
+          const SizedBox(width: 8),
           IconButton.filledTonal(
             tooltip: 'Bildirimler',
             onPressed: () {},

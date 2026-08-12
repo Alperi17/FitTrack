@@ -1,0 +1,172 @@
+import 'package:fittrack/app/theme/app_theme.dart';
+import 'package:fittrack/core/data/result.dart';
+import 'package:fittrack/core/error/app_exception.dart';
+import 'package:fittrack/features/exercises/domain/models/exercise_catalog_item.dart';
+import 'package:fittrack/features/exercises/domain/repositories/exercise_repository.dart';
+import 'package:fittrack/features/exercises/presentation/providers/exercise_providers.dart';
+import 'package:fittrack/features/exercises/presentation/screens/exercise_catalog_screen.dart';
+import 'package:fittrack/features/exercises/presentation/screens/exercise_detail_screen.dart';
+import 'package:fittrack/features/exercises/presentation/screens/exercise_picker_screen.dart';
+import 'package:fittrack/l10n/generated/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  testWidgets('katalog listeyi, aramayı ve empty state durumunu gösterir', (
+    tester,
+  ) async {
+    await _pumpCatalog(tester, const Success([_bench, _row]));
+
+    expect(find.text('2 egzersiz bulundu'), findsOneWidget);
+    expect(find.text('Bench Press'), findsOneWidget);
+    expect(find.text('Göğüs · Dumbbell'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'göğüs');
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('1 egzersiz bulundu'), findsOneWidget);
+    expect(find.text('Bench Press'), findsOneWidget);
+    expect(find.text('Barbell Row'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'bulunmayan');
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Egzersiz bulunamadı'), findsOneWidget);
+  });
+
+  testWidgets('egzersiz kartından detay ekranını açar', (tester) async {
+    await _pumpCatalog(tester, const Success([_bench]));
+
+    await tester.tap(find.text('Bench Press'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ExerciseDetailScreen), findsOneWidget);
+    expect(find.text('Ana kas grubu'), findsOneWidget);
+    expect(find.text('İkincil kas grupları'), findsOneWidget);
+    expect(find.text('Kuvvet'), findsOneWidget);
+  });
+
+  testWidgets('kas grubu ve ekipman filtrelerini birlikte uygular', (
+    tester,
+  ) async {
+    await _pumpCatalog(tester, const Success([_bench, _row]));
+
+    await tester.tap(find.text('Kas grubu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Göğüs').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ekipman'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dumbbell').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 egzersiz bulundu'), findsOneWidget);
+    expect(find.text('Bench Press'), findsOneWidget);
+    expect(find.text('Barbell Row'), findsNothing);
+    expect(find.text('Temizle'), findsOneWidget);
+  });
+
+  testWidgets('picker seçilen egzersizi Navigator sonucu olarak döndürür', (
+    tester,
+  ) async {
+    ExerciseCatalogItem? selected;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          exerciseRepositoryProvider.overrideWithValue(
+            _Repository(const Success([_bench])),
+          ),
+        ],
+        child: _app(
+          Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: FilledButton(
+                  onPressed: () async {
+                    selected = await ExercisePickerScreen.show(context);
+                  },
+                  child: const Text('Picker aç'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Picker aç'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bench Press'));
+    await tester.pumpAndSettle();
+
+    expect(selected?.id, 'bench');
+  });
+
+  testWidgets('repository hatasında retry içeren error state gösterir', (
+    tester,
+  ) async {
+    await _pumpCatalog(
+      tester,
+      const Failure(UnknownAppException('Test hatası')),
+    );
+
+    expect(find.text('Egzersiz kataloğu yüklenemedi.'), findsOneWidget);
+    expect(find.byIcon(Icons.refresh), findsOneWidget);
+  });
+}
+
+Future<void> _pumpCatalog(
+  WidgetTester tester,
+  Result<List<ExerciseCatalogItem>> result,
+) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        exerciseRepositoryProvider.overrideWithValue(_Repository(result)),
+      ],
+      child: _app(const ExerciseCatalogScreen()),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+MaterialApp _app(Widget home) {
+  return MaterialApp(
+    theme: AppTheme.light,
+    locale: const Locale('tr'),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: home,
+  );
+}
+
+class _Repository implements ExerciseRepository {
+  const _Repository(this.result);
+
+  final Result<List<ExerciseCatalogItem>> result;
+
+  @override
+  Future<Result<List<ExerciseCatalogItem>>> loadActiveExercises() async =>
+      result;
+}
+
+const _bench = ExerciseCatalogItem(
+  id: 'bench',
+  name: 'Bench Press',
+  slug: 'bench-press',
+  primaryMuscleGroup: 'Göğüs',
+  secondaryMuscleGroups: ['Omuz', 'Arka Kol'],
+  equipment: 'Dumbbell',
+  exerciseType: 'strength',
+  description: 'Dumbbellları kontrollü biçimde yukarı itin.',
+);
+
+const _row = ExerciseCatalogItem(
+  id: 'row',
+  name: 'Barbell Row',
+  slug: 'barbell-row',
+  primaryMuscleGroup: 'Sırt',
+  secondaryMuscleGroups: ['Ön Kol', 'Arka Omuz'],
+  equipment: 'Barbell',
+  exerciseType: 'strength',
+  description: 'Barı gövdeye çekin.',
+);
