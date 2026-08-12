@@ -95,6 +95,7 @@ void main() {
     expect(find.text('Lat Pulldown snapshot'), findsOneWidget);
     expect(find.text('70 kg × 10 tekrar'), findsOneWidget);
     expect(find.text('1200 kg'), findsWidgets);
+    expect(find.text('Toplam hacim: 1200 kg'), findsOneWidget);
   });
 
   testWidgets('tum PR turleri ve beslenme grafikleri gorunur', (tester) async {

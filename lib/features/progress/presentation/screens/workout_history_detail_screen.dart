@@ -208,6 +208,19 @@ class _ExerciseCard extends StatelessWidget {
                   ],
                 ),
               ),
+          if (exercise.totalVolumeKg > 0) ...[
+            Divider(height: 16, color: colors.outlineVariant),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                'Toplam hacim: ${exercise.totalVolumeKg.toStringAsFixed(0)} kg',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
