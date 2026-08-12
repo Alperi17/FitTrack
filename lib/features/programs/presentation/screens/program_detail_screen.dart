@@ -86,6 +86,24 @@ class _ProgramDetailContent extends StatelessWidget {
               const SizedBox(height: 18),
               Row(
                 children: [
+                  Icon(
+                    Icons.account_tree_outlined,
+                    size: 18,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    program.splitLabel,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
                   Expanded(
                     child: _DetailMetric(
                       icon: Icons.calendar_view_week_outlined,

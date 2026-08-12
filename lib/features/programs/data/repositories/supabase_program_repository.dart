@@ -61,6 +61,7 @@ class SupabaseProgramRepository extends RepositoryBase
       goal: raw['goal'] as String,
       level: raw['level'] as String,
       daysPerWeek: _integer(raw['days_per_week']),
+      splitType: raw['split_type'] as String? ?? 'full_body',
       equipment: _decodedStrings(raw['equipment_requirements']),
       days: _mapDays(
         raw['program_template_days'],
@@ -84,6 +85,7 @@ class SupabaseProgramRepository extends RepositoryBase
       goal: source?['goal'] as String? ?? 'general_fitness',
       level: source?['level'] as String? ?? 'beginner',
       daysPerWeek: _integer(source?['days_per_week'] ?? days.length),
+      splitType: source?['split_type'] as String? ?? 'full_body',
       equipment: _decodedStrings(source?['equipment_requirements']),
       days: days,
     );

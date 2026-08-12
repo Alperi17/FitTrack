@@ -3,6 +3,7 @@ import 'package:fittrack/core/widgets/app_error_view.dart';
 import 'package:fittrack/features/programs/domain/models/training_program.dart';
 import 'package:fittrack/features/programs/presentation/providers/program_providers.dart';
 import 'package:fittrack/features/programs/presentation/screens/program_detail_screen.dart';
+import 'package:fittrack/features/programs/presentation/widgets/program_catalog_content.dart';
 import 'package:fittrack/features/workouts/domain/models/workout_session.dart';
 import 'package:fittrack/features/workouts/presentation/controllers/workout_controller.dart';
 import 'package:fittrack/features/workouts/presentation/providers/workout_providers.dart';
@@ -91,126 +92,15 @@ class _ProgramCatalogView extends ConsumerWidget {
         message: 'Programlar yüklenemedi.',
         onRetry: () => ref.invalidate(programCatalogProvider),
       ),
-      data: (programs) => RefreshIndicator(
-        onRefresh: () => ref.refresh(programCatalogProvider.future),
-        child: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
-          itemCount: programs.length,
-          separatorBuilder: (context, index) => const SizedBox(height: 12),
-          itemBuilder: (context, index) => _ProgramCatalogItem(
-            program: programs[index],
-            onPressed: () async {
-              final joined = await Navigator.of(context).push<bool>(
-                MaterialPageRoute(
-                  builder: (context) =>
-                      ProgramDetailScreen(templateId: programs[index].id),
-                ),
-              );
-              if (joined == true) onJoined();
-            },
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ProgramCatalogItem extends StatelessWidget {
-  const _ProgramCatalogItem({required this.program, required this.onPressed});
-
-  final TrainingProgram program;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Material(
-      color: colors.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(color: colors.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onPressed,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: _goalColor(program.goal).withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      _goalIcon(program.goal),
-                      color: _goalColor(program.goal),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (program.isRecommended)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 5),
-                            child: Text(
-                              'SANA ÖNERİLEN',
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(
-                                    color: colors.primary,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                            ),
-                          ),
-                        Text(
-                          program.title,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                program.description,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: colors.onSurfaceVariant),
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 14,
-                runSpacing: 8,
-                children: [
-                  _InfoLabel(
-                    icon: Icons.calendar_view_week_outlined,
-                    text: '${program.daysPerWeek} gün/hafta',
-                  ),
-                  _InfoLabel(
-                    icon: Icons.signal_cellular_alt,
-                    text: _levelLabel(program.level),
-                  ),
-                  _InfoLabel(
-                    icon: Icons.fitness_center,
-                    text: '${program.exerciseCount} egzersiz',
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+      data: (_) => ProgramCatalogContent(
+        onProgramTap: (program) async {
+          final joined = await Navigator.of(context).push<bool>(
+            MaterialPageRoute(
+              builder: (context) => ProgramDetailScreen(templateId: program.id),
+            ),
+          );
+          if (joined == true) onJoined();
+        },
       ),
     );
   }
@@ -548,25 +438,6 @@ class _ScheduleDay extends StatelessWidget {
   }
 }
 
-class _InfoLabel extends StatelessWidget {
-  const _InfoLabel({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 17),
-        const SizedBox(width: 5),
-        Text(text, style: Theme.of(context).textTheme.bodySmall),
-      ],
-    );
-  }
-}
-
 String _levelLabel(String value) => switch (value) {
   'beginner' => 'Başlangıç',
   'intermediate' => 'Orta',
@@ -583,18 +454,4 @@ String _weekdayLabel(int? value) => switch (value) {
   6 => 'Cumartesi',
   7 => 'Pazar',
   _ => 'Gün',
-};
-
-Color _goalColor(String goal) => switch (goal) {
-  'weight_loss' => const Color(0xFFE05A33),
-  'muscle_gain' => const Color(0xFF287DB5),
-  'strength_gain' => const Color(0xFF8A5A9B),
-  _ => const Color(0xFF16856B),
-};
-
-IconData _goalIcon(String goal) => switch (goal) {
-  'weight_loss' => Icons.local_fire_department_outlined,
-  'muscle_gain' => Icons.fitness_center,
-  'strength_gain' => Icons.bolt_outlined,
-  _ => Icons.directions_run,
 };

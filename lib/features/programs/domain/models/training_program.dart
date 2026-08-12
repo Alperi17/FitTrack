@@ -8,6 +8,7 @@ class TrainingProgram {
     required this.daysPerWeek,
     required this.equipment,
     required this.days,
+    this.splitType = 'full_body',
     this.sourceTemplateId,
     this.isRecommended = false,
   });
@@ -19,12 +20,23 @@ class TrainingProgram {
   final String goal;
   final String level;
   final int daysPerWeek;
+  final String splitType;
   final List<String> equipment;
   final List<ProgramDay> days;
   final bool isRecommended;
 
   int get exerciseCount =>
       days.fold(0, (total, day) => total + day.exercises.length);
+
+  String get splitLabel => switch (splitType) {
+    'full_body' => 'Full Body',
+    'push_pull_legs' => 'Push / Pull / Legs',
+    'upper_lower' => 'Upper / Lower',
+    'body_part' => 'Bölgesel Split',
+    'strength' => 'Güç Odaklı',
+    'hybrid' => 'Hibrit Split',
+    _ => splitType,
+  };
 
   ProgramDay? dayForWeekday(int weekday) {
     for (final day in days) {

@@ -32,6 +32,7 @@ class ProgramService implements ProgramDataSource {
     goal,
     level,
     days_per_week,
+    split_type,
     equipment_requirements,
     program_template_days (
       id,
@@ -100,6 +101,7 @@ class ProgramService implements ProgramDataSource {
             goal,
             level,
             days_per_week,
+            split_type,
             equipment_requirements
           ),
           user_program_days (
