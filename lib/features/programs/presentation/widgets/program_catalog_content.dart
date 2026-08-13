@@ -19,7 +19,16 @@ class _ProgramCatalogContentState extends ConsumerState<ProgramCatalogContent> {
   final _searchController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(_refreshSearchDecoration);
+  }
+
+  void _refreshSearchDecoration() => setState(() {});
+
+  @override
   void dispose() {
+    _searchController.removeListener(_refreshSearchDecoration);
     _searchController.dispose();
     super.dispose();
   }
@@ -71,8 +80,7 @@ class _ProgramCatalogContentState extends ConsumerState<ProgramCatalogContent> {
                                 _searchController.clear();
                                 ref
                                     .read(programCatalogFilterProvider.notifier)
-                                    .search('');
-                                setState(() {});
+                                    .clearSearch();
                               },
                               icon: const Icon(Icons.clear),
                             ),
@@ -89,7 +97,6 @@ class _ProgramCatalogContentState extends ConsumerState<ProgramCatalogContent> {
                   onClear: () {
                     _searchController.clear();
                     ref.read(programCatalogFilterProvider.notifier).clear();
-                    setState(() {});
                   },
                 ),
               ),

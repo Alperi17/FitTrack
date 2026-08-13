@@ -7,12 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('catalog provider filtre ve debounce durumunu yayınlar', () async {
+    final repository = _Repository(const Success([_upperLower, _ppl]));
     final container = ProviderContainer(
-      overrides: [
-        programRepositoryProvider.overrideWithValue(
-          _Repository(const Success([_upperLower, _ppl])),
-        ),
-      ],
+      overrides: [programRepositoryProvider.overrideWithValue(repository)],
     );
     addTearDown(container.dispose);
     final subscription = container.listen(
@@ -40,13 +37,22 @@ void main() {
       container.read(filteredProgramCatalogProvider).requireValue,
       hasLength(2),
     );
+
+    container.read(programCatalogFilterProvider.notifier).selectDaysPerWeek(4);
+    container.read(programCatalogFilterProvider.notifier).search('ppl');
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    container.read(programCatalogFilterProvider.notifier).clearSearch();
+    expect(container.read(programCatalogFilterProvider).searchQuery, isEmpty);
+    expect(container.read(programCatalogFilterProvider).daysPerWeek, 4);
+    expect(repository.catalogLoads, 1);
   });
 }
 
 class _Repository implements ProgramRepository {
-  const _Repository(this.catalog);
+  _Repository(this.catalog);
 
   final Result<List<TrainingProgram>> catalog;
+  int catalogLoads = 0;
 
   @override
   Future<Result<String>> joinProgram(String templateId) async =>
@@ -57,7 +63,10 @@ class _Repository implements ProgramRepository {
       const Success(null);
 
   @override
-  Future<Result<List<TrainingProgram>>> loadCatalog() async => catalog;
+  Future<Result<List<TrainingProgram>>> loadCatalog() async {
+    catalogLoads++;
+    return catalog;
+  }
 
   @override
   Future<Result<TrainingProgram>> loadTemplate(String templateId) async =>

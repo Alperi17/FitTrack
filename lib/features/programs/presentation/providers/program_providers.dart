@@ -44,6 +44,11 @@ class ProgramCatalogFilterController extends Notifier<ProgramCatalogFilter> {
     );
   }
 
+  void clearSearch() {
+    _debounce?.cancel();
+    state = state.copyWith(searchQuery: '');
+  }
+
   void selectDaysPerWeek(int? value) {
     state = state.copyWith(daysPerWeek: value, clearDaysPerWeek: value == null);
   }

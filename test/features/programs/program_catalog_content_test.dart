@@ -53,6 +53,29 @@ void main() {
     expect(find.text('Push Pull Legs Çift Döngü'), findsNothing);
   });
 
+  testWidgets('arama temizleme UI ve filtre sonucunu anında sıfırlar', (
+    tester,
+  ) async {
+    await _pumpCatalog(tester);
+
+    await tester.enterText(find.byType(TextField), 'bölgesel');
+    await tester.pump();
+    expect(find.byTooltip('Aramayı temizle'), findsOneWidget);
+    expect(find.text('5 program bulundu'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('1 program bulundu'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Aramayı temizle'));
+    await tester.pump();
+    expect(find.byTooltip('Aramayı temizle'), findsNothing);
+    expect(find.text('5 program bulundu'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller?.text,
+      '',
+    );
+  });
+
   testWidgets(
     'kart seçimini ve program detayındaki split ile egzersizi gösterir',
     (tester) async {

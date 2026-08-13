@@ -46,6 +46,11 @@ class ExerciseFilterController extends Notifier<ExerciseFilter> {
     );
   }
 
+  void clearSearch() {
+    _debounce?.cancel();
+    state = state.copyWith(searchQuery: '');
+  }
+
   void selectMuscleGroup(String? value) {
     state = state.copyWith(muscleGroup: value, clearMuscleGroup: value == null);
   }

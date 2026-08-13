@@ -33,6 +33,29 @@ void main() {
     expect(find.text('Egzersiz bulunamadı'), findsOneWidget);
   });
 
+  testWidgets('arama temizleme UI ve filtre sonucunu anında sıfırlar', (
+    tester,
+  ) async {
+    await _pumpCatalog(tester, const Success([_bench, _row]));
+
+    await tester.enterText(find.byType(TextField), 'row');
+    await tester.pump();
+    expect(find.byTooltip('Aramayı temizle'), findsOneWidget);
+    expect(find.text('2 egzersiz bulundu'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('1 egzersiz bulundu'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Aramayı temizle'));
+    await tester.pump();
+    expect(find.byTooltip('Aramayı temizle'), findsNothing);
+    expect(find.text('2 egzersiz bulundu'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller?.text,
+      '',
+    );
+  });
+
   testWidgets('egzersiz kartından detay ekranını açar', (tester) async {
     await _pumpCatalog(tester, const Success([_bench]));
 

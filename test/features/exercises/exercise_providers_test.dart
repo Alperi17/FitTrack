@@ -7,12 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('catalog provider success ve filtre state akışını üretir', () async {
+    final repository = _Repository(const Success([_bench, _row]));
     final container = ProviderContainer(
-      overrides: [
-        exerciseRepositoryProvider.overrideWithValue(
-          _Repository(const Success([_bench, _row])),
-        ),
-      ],
+      overrides: [exerciseRepositoryProvider.overrideWithValue(repository)],
     );
     addTearDown(container.dispose);
     final subscription = container.listen(exerciseFilterProvider, (_, _) {});
@@ -35,17 +32,28 @@ void main() {
       container.read(filteredExercisesProvider).requireValue,
       hasLength(2),
     );
+
+    container.read(exerciseFilterProvider.notifier).selectEquipment('Barbell');
+    container.read(exerciseFilterProvider.notifier).search('bench');
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    container.read(exerciseFilterProvider.notifier).clearSearch();
+    expect(container.read(exerciseFilterProvider).searchQuery, isEmpty);
+    expect(container.read(exerciseFilterProvider).equipment, 'Barbell');
+    expect(repository.loadCalls, 1);
   });
 }
 
 class _Repository implements ExerciseRepository {
-  const _Repository(this.result);
+  _Repository(this.result);
 
   final Result<List<ExerciseCatalogItem>> result;
+  int loadCalls = 0;
 
   @override
-  Future<Result<List<ExerciseCatalogItem>>> loadActiveExercises() async =>
-      result;
+  Future<Result<List<ExerciseCatalogItem>>> loadActiveExercises() async {
+    loadCalls++;
+    return result;
+  }
 }
 
 const _bench = ExerciseCatalogItem(

@@ -1,27 +1,38 @@
+import 'package:fittrack/core/error/app_exception.dart';
 import 'package:fittrack/core/widgets/app_error_view.dart';
 import 'package:fittrack/features/programs/domain/models/training_program.dart';
 import 'package:fittrack/features/programs/presentation/controllers/program_action_controller.dart';
 import 'package:fittrack/features/programs/presentation/providers/program_providers.dart';
+import 'package:fittrack/features/workouts/domain/models/workout_session.dart';
+import 'package:fittrack/features/workouts/presentation/providers/workout_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class ProgramDetailScreen extends ConsumerWidget {
+class ProgramDetailScreen extends ConsumerStatefulWidget {
   const ProgramDetailScreen({super.key, required this.templateId});
 
   final String templateId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final detail = ref.watch(programDetailProvider(templateId));
+  ConsumerState<ProgramDetailScreen> createState() =>
+      _ProgramDetailScreenState();
+}
+
+class _ProgramDetailScreenState extends ConsumerState<ProgramDetailScreen> {
+  bool _isConfirming = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = ref.watch(programDetailProvider(widget.templateId));
     final action = ref.watch(programActionControllerProvider);
+    final activeProgram = ref.watch(activeProgramProvider);
+    final activeWorkout = ref.watch(activeWorkoutProvider);
 
     ref.listen(programActionControllerProvider, (previous, next) {
       if (next.hasError && !next.isLoading) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Programa katılma işlemi tamamlanamadı.'),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(_joinErrorMessage(next.error!))));
       }
     });
 
@@ -31,23 +42,92 @@ class ProgramDetailScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) => AppErrorView(
           message: 'Program detayı yüklenemedi.',
-          onRetry: () => ref.invalidate(programDetailProvider(templateId)),
+          onRetry: () =>
+              ref.invalidate(programDetailProvider(widget.templateId)),
         ),
         data: (program) => _ProgramDetailContent(
           program: program,
-          isJoining: action.isLoading,
-          onJoin: () async {
-            final joined = await ref
-                .read(programActionControllerProvider.notifier)
-                .joinProgram(program.id);
-            if (joined && context.mounted) {
-              Navigator.of(context).pop(true);
-            }
-          },
+          isJoining:
+              action.isLoading ||
+              _isConfirming ||
+              activeProgram.isLoading ||
+              activeWorkout.isLoading,
+          onJoin: () => _joinProgram(program, activeProgram, activeWorkout),
         ),
       ),
     );
   }
+
+  Future<void> _joinProgram(
+    TrainingProgram program,
+    AsyncValue<TrainingProgram?> activeProgram,
+    AsyncValue<WorkoutSessionModel?> activeWorkout,
+  ) async {
+    if (_isConfirming || ref.read(programActionControllerProvider).isLoading) {
+      return;
+    }
+
+    if (activeProgram.hasError || activeWorkout.hasError) {
+      _showMessage('Program ve antrenman durumu doğrulanamadı.');
+      return;
+    }
+
+    if (activeWorkout.value != null) {
+      _showMessage(
+        'Devam eden bir antrenmanın var. Programını değiştirmeden önce '
+        'mevcut antrenmanı tamamla veya iptal et.',
+      );
+      return;
+    }
+
+    final currentProgram = activeProgram.value;
+    if (currentProgram != null &&
+        currentProgram.sourceTemplateId != program.id) {
+      setState(() => _isConfirming = true);
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Programı değiştir?'),
+          content: Text(
+            'Şu anda ${currentProgram.title} programını kullanıyorsun.\n\n'
+            'Bu programa geçersen mevcut aktif programın değiştirilecek.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Vazgeç'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Programı Değiştir'),
+            ),
+          ],
+        ),
+      );
+      if (mounted) setState(() => _isConfirming = false);
+      if (confirmed != true || !mounted) return;
+    }
+
+    final joined = await ref
+        .read(programActionControllerProvider.notifier)
+        .joinProgram(program.id);
+    if (joined && mounted) Navigator.of(context).pop(true);
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+String _joinErrorMessage(Object error) {
+  if (error is DatabaseException &&
+      error.message.contains('active_workout_exists')) {
+    return 'Devam eden bir antrenmanın var. Programını değiştirmeden önce '
+        'mevcut antrenmanı tamamla veya iptal et.';
+  }
+  return 'Programa katılma işlemi tamamlanamadı.';
 }
 
 class _ProgramDetailContent extends StatelessWidget {

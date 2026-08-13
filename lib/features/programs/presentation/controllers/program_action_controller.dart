@@ -1,6 +1,7 @@
 import 'package:fittrack/core/data/result.dart';
 import 'package:fittrack/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:fittrack/features/programs/presentation/providers/program_providers.dart';
+import 'package:fittrack/features/workouts/presentation/providers/workout_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class ProgramActionController extends AsyncNotifier<void> {
@@ -22,6 +23,7 @@ class ProgramActionController extends AsyncNotifier<void> {
   bool _completeJoin() {
     state = const AsyncData(null);
     ref.invalidate(activeProgramProvider);
+    ref.invalidate(activeWorkoutProvider);
     ref.invalidate(dashboardSummaryProvider);
     return true;
   }
