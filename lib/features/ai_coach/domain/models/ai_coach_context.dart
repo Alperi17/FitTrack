@@ -5,6 +5,47 @@ enum AiContextScope {
   workout,
   exercisePerformance,
   progress,
+  foodCandidates,
+}
+
+enum AiNutritionRecommendationKind { none, singleFood, meal }
+
+class AiRequestedNutritionTarget {
+  const AiRequestedNutritionTarget({
+    this.calories,
+    this.proteinG,
+    this.carbohydrateG,
+    this.fatG,
+  });
+
+  final double? calories;
+  final double? proteinG;
+  final double? carbohydrateG;
+  final double? fatG;
+
+  bool get hasAny =>
+      calories != null ||
+      proteinG != null ||
+      carbohydrateG != null ||
+      fatG != null;
+
+  Map<String, Object?> toJson() => {
+    'calories': calories,
+    'protein_g': proteinG,
+    'carbohydrate_g': carbohydrateG,
+    'fat_g': fatG,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is AiRequestedNutritionTarget &&
+      other.calories == calories &&
+      other.proteinG == proteinG &&
+      other.carbohydrateG == carbohydrateG &&
+      other.fatG == fatG;
+
+  @override
+  int get hashCode => Object.hash(calories, proteinG, carbohydrateG, fatG);
 }
 
 class AiCoachContextRequest {
@@ -21,6 +62,9 @@ class AiCoachContextRequest {
     this.maxRecentWorkouts = 10,
     this.maxExerciseSessions = 3,
     this.maxExercises = 12,
+    this.nutritionRecommendationKind = AiNutritionRecommendationKind.none,
+    this.requestedNutritionTarget,
+    this.availableFoodQueries = const [],
   });
 
   const AiCoachContextRequest.forExercise(String exercise)
@@ -34,13 +78,19 @@ class AiCoachContextRequest {
       exerciseQuery = exercise,
       maxRecentWorkouts = 10,
       maxExerciseSessions = 3,
-      maxExercises = 1;
+      maxExercises = 1,
+      nutritionRecommendationKind = AiNutritionRecommendationKind.none,
+      requestedNutritionTarget = null,
+      availableFoodQueries = const [];
 
   final Set<AiContextScope> scopes;
   final String? exerciseQuery;
   final int maxRecentWorkouts;
   final int maxExerciseSessions;
   final int maxExercises;
+  final AiNutritionRecommendationKind nutritionRecommendationKind;
+  final AiRequestedNutritionTarget? requestedNutritionTarget;
+  final List<String> availableFoodQueries;
 
   bool includes(AiContextScope scope) => scopes.contains(scope);
 
@@ -52,7 +102,10 @@ class AiCoachContextRequest {
         other.exerciseQuery == exerciseQuery &&
         other.maxRecentWorkouts == maxRecentWorkouts &&
         other.maxExerciseSessions == maxExerciseSessions &&
-        other.maxExercises == maxExercises;
+        other.maxExercises == maxExercises &&
+        other.nutritionRecommendationKind == nutritionRecommendationKind &&
+        other.requestedNutritionTarget == requestedNutritionTarget &&
+        _sameStrings(other.availableFoodQueries, availableFoodQueries);
   }
 
   @override
@@ -62,6 +115,9 @@ class AiCoachContextRequest {
     maxRecentWorkouts,
     maxExerciseSessions,
     maxExercises,
+    nutritionRecommendationKind,
+    requestedNutritionTarget,
+    Object.hashAll(availableFoodQueries),
   );
 }
 
@@ -74,6 +130,7 @@ class AiCoachContext {
     this.workout,
     this.exercisePerformances = const [],
     this.progress,
+    this.nutritionRecommendations,
   });
 
   final DateTime generatedAt;
@@ -83,6 +140,7 @@ class AiCoachContext {
   final AiWorkoutContext? workout;
   final List<AiExercisePerformanceContext> exercisePerformances;
   final AiProgressContext? progress;
+  final AiNutritionRecommendationContext? nutritionRecommendations;
 
   Map<String, Object?> toJson() => {
     'generated_at': generatedAt.toUtc().toIso8601String(),
@@ -95,6 +153,8 @@ class AiCoachContext {
           .map((item) => item.toJson())
           .toList(growable: false),
     if (progress != null) 'progress': progress!.toJson(),
+    if (nutritionRecommendations != null)
+      'nutrition_recommendations': nutritionRecommendations!.toJson(),
   };
 }
 
@@ -233,6 +293,7 @@ class AiPlannedWorkoutContext {
 class AiPlannedExerciseContext {
   const AiPlannedExerciseContext({
     required this.name,
+    required this.exerciseId,
     required this.order,
     this.targetSets,
     this.targetRepsMin,
@@ -243,6 +304,7 @@ class AiPlannedExerciseContext {
   });
 
   final String name;
+  final String exerciseId;
   final int order;
   final int? targetSets;
   final int? targetRepsMin;
@@ -253,6 +315,7 @@ class AiPlannedExerciseContext {
 
   Map<String, Object?> toJson() => {
     'name': name,
+    'exercise_id': exerciseId,
     'order': order,
     'target_sets': targetSets,
     'target_reps_min': targetRepsMin,
@@ -330,15 +393,18 @@ class AiExerciseSessionContext {
     required this.performedAt,
     required this.sets,
     required this.totalVolumeKg,
+    this.exerciseId,
   });
 
   final String name;
+  final String? exerciseId;
   final DateTime performedAt;
   final List<AiCompletedSetContext> sets;
   final double totalVolumeKg;
 
   Map<String, Object?> toJson() => {
     'name': name,
+    'exercise_id': exerciseId,
     'performed_at': performedAt.toUtc().toIso8601String(),
     'total_volume_kg': totalVolumeKg,
     'sets': sets.map((set) => set.toJson()).toList(growable: false),
@@ -368,6 +434,7 @@ class AiCompletedSetContext {
     'reps': reps,
     'duration_seconds': durationSeconds,
     'distance_km': distanceKm,
+    'volume_kg': volumeKg,
   };
 }
 
@@ -380,6 +447,10 @@ class AiExercisePerformanceContext {
     required this.bestReps,
     required this.bestSessionVolumeKg,
     required this.recentVolumeChangePercent,
+    required this.signals,
+    required this.recommendation,
+    this.exerciseId,
+    this.programTarget,
   });
 
   final String exerciseName;
@@ -389,6 +460,10 @@ class AiExercisePerformanceContext {
   final int? bestReps;
   final double? bestSessionVolumeKg;
   final double? recentVolumeChangePercent;
+  final String? exerciseId;
+  final AiPlannedExerciseContext? programTarget;
+  final AiProgressiveOverloadSignals signals;
+  final AiProgressiveOverloadRecommendation recommendation;
 
   AiExerciseSessionContext? get lastPerformance => recentSessions.firstOrNull;
   AiExerciseSessionContext? get previousPerformance =>
@@ -396,15 +471,91 @@ class AiExercisePerformanceContext {
 
   Map<String, Object?> toJson() => {
     'exercise_name': exerciseName,
+    'exercise_id': exerciseId,
     'last_performance': lastPerformance?.toJson(),
     'previous_performance': previousPerformance?.toJson(),
     'best_weight_kg': bestWeightKg,
     'best_reps': bestReps,
     'best_session_volume_kg': bestSessionVolumeKg,
     'recent_volume_change_percent': recentVolumeChangePercent,
+    'program_target': programTarget?.toJson(),
+    'signals': signals.toJson(),
+    'recommendation': recommendation.toJson(),
     'personal_records': personalRecords
         .map((record) => record.toJson())
         .toList(growable: false),
+  };
+}
+
+class AiProgressiveOverloadSignals {
+  const AiProgressiveOverloadSignals({
+    required this.sessionCount,
+    required this.hasSufficientHistory,
+    required this.isInActiveProgram,
+    required this.weightChangeKg,
+    required this.repetitionChange,
+    required this.volumeChangePercent,
+    required this.weightIncreased,
+    required this.repetitionsIncreased,
+    required this.volumeIncreased,
+    required this.performanceDeclined,
+    required this.hasPersonalRecord,
+  });
+
+  final int sessionCount;
+  final bool hasSufficientHistory;
+  final bool isInActiveProgram;
+  final double? weightChangeKg;
+  final int? repetitionChange;
+  final double? volumeChangePercent;
+  final bool weightIncreased;
+  final bool repetitionsIncreased;
+  final bool volumeIncreased;
+  final bool performanceDeclined;
+  final bool hasPersonalRecord;
+
+  Map<String, Object?> toJson() => {
+    'session_count': sessionCount,
+    'has_sufficient_history': hasSufficientHistory,
+    'is_in_active_program': isInActiveProgram,
+    'weight_change_kg': weightChangeKg,
+    'repetition_change': repetitionChange,
+    'volume_change_percent': volumeChangePercent,
+    'weight_increased': weightIncreased,
+    'repetitions_increased': repetitionsIncreased,
+    'volume_increased': volumeIncreased,
+    'performance_declined': performanceDeclined,
+    'has_personal_record': hasPersonalRecord,
+  };
+}
+
+class AiProgressiveOverloadRecommendation {
+  const AiProgressiveOverloadRecommendation({
+    required this.canRecommend,
+    required this.confidence,
+    required this.reasonCode,
+    this.suggestedWeightKg,
+    this.targetSets,
+    this.targetRepsMin,
+    this.targetRepsMax,
+  });
+
+  final bool canRecommend;
+  final String confidence;
+  final String reasonCode;
+  final double? suggestedWeightKg;
+  final int? targetSets;
+  final int? targetRepsMin;
+  final int? targetRepsMax;
+
+  Map<String, Object?> toJson() => {
+    'can_recommend': canRecommend,
+    'confidence': confidence,
+    'reason_code': reasonCode,
+    'suggested_weight_kg': suggestedWeightKg,
+    'target_sets': targetSets,
+    'target_reps_min': targetRepsMin,
+    'target_reps_max': targetRepsMax,
   };
 }
 
@@ -479,8 +630,123 @@ class AiWeightPointContext {
   Map<String, Object?> toJson() => {'date': _date(date), 'value_kg': valueKg};
 }
 
+class AiNutritionRecommendationContext {
+  const AiNutritionRecommendationContext({
+    required this.kind,
+    required this.target,
+    required this.candidates,
+    required this.mealOptions,
+    required this.catalogWasEmpty,
+    required this.restrictedToAvailableFoods,
+  });
+
+  final AiNutritionRecommendationKind kind;
+  final AiRequestedNutritionTarget target;
+  final List<AiFoodCandidateContext> candidates;
+  final List<AiMealOptionContext> mealOptions;
+  final bool catalogWasEmpty;
+  final bool restrictedToAvailableFoods;
+
+  Map<String, Object?> toJson() => {
+    'kind': kind.name,
+    'target': target.toJson(),
+    'catalog_was_empty': catalogWasEmpty,
+    'restricted_to_available_foods': restrictedToAvailableFoods,
+    'candidates': candidates
+        .map((item) => item.toJson())
+        .toList(growable: false),
+    'meal_options': mealOptions
+        .map((item) => item.toJson())
+        .toList(growable: false),
+    'data_source': 'fittrack_food_catalog',
+  };
+}
+
+class AiFoodCandidateContext {
+  const AiFoodCandidateContext({
+    required this.foodId,
+    required this.name,
+    required this.quantity,
+    required this.unit,
+    required this.values,
+    required this.score,
+    required this.exceedsTarget,
+  });
+
+  final String foodId;
+  final String name;
+  final double quantity;
+  final String unit;
+  final AiMacroValuesContext values;
+  final double score;
+  final bool exceedsTarget;
+
+  Map<String, Object?> toJson() => {
+    'food_id': foodId,
+    'name': name,
+    'quantity': quantity,
+    'unit': unit,
+    'calories': values.calories,
+    'protein_g': values.proteinG,
+    'carbohydrate_g': values.carbohydrateG,
+    'fat_g': values.fatG,
+    'score': score,
+    'exceeds_target': exceedsTarget,
+  };
+}
+
+class AiMealOptionContext {
+  const AiMealOptionContext({
+    required this.items,
+    required this.totals,
+    required this.score,
+    required this.exceedsTarget,
+  });
+
+  final List<AiFoodCandidateContext> items;
+  final AiMacroValuesContext totals;
+  final double score;
+  final bool exceedsTarget;
+
+  Map<String, Object?> toJson() => {
+    'items': items.map((item) => item.toJson()).toList(growable: false),
+    'totals': totals.toJson(),
+    'score': score,
+    'exceeds_target': exceedsTarget,
+  };
+}
+
+class AiMacroValuesContext {
+  const AiMacroValuesContext({
+    required this.calories,
+    required this.proteinG,
+    required this.carbohydrateG,
+    required this.fatG,
+  });
+
+  final double calories;
+  final double proteinG;
+  final double carbohydrateG;
+  final double fatG;
+
+  Map<String, Object?> toJson() => {
+    'calories': calories,
+    'protein_g': proteinG,
+    'carbohydrate_g': carbohydrateG,
+    'fat_g': fatG,
+  };
+}
+
 String _date(DateTime value) {
   final month = value.month.toString().padLeft(2, '0');
   final day = value.day.toString().padLeft(2, '0');
   return '${value.year}-$month-$day';
+}
+
+bool _sameStrings(List<String> first, List<String> second) {
+  if (first.length != second.length) return false;
+  for (var index = 0; index < first.length; index++) {
+    if (first[index] != second[index]) return false;
+  }
+  return true;
 }

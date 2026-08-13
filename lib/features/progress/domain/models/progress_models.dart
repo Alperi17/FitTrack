@@ -58,6 +58,7 @@ class WorkoutHistorySet {
 class WorkoutHistoryExercise {
   const WorkoutHistoryExercise({
     required this.id,
+    this.exerciseId,
     required this.name,
     required this.exerciseType,
     required this.sortOrder,
@@ -65,6 +66,7 @@ class WorkoutHistoryExercise {
   });
 
   final String id;
+  final String? exerciseId;
   final String name;
   final String exerciseType;
   final int sortOrder;

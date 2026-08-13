@@ -17,6 +17,7 @@ void main() {
         'suggestions': ['Öğün öner'],
         'response_type': 'nutrition',
         'model': 'gemini-test',
+        'metadata': {'food_ids': ['food-1'], 'confidence': 'high'},
       });
       final service = SupabaseAiCoachService(client);
 
@@ -35,6 +36,8 @@ void main() {
       expect(reply.message, 'Bugün 400 kcal kaldı.');
       expect(reply.suggestions, ['Öğün öner']);
       expect(reply.responseType, 'nutrition');
+      expect(reply.metadata['food_ids'], ['food-1']);
+      expect(reply.metadata['confidence'], 'high');
       expect(client.payload?['context'], _context.toJson());
       expect(client.payload?['history'], hasLength(1));
     });

@@ -142,6 +142,7 @@ class SupabaseProgressRepository extends RepositoryBase
     sets.sort((a, b) => a.setNumber.compareTo(b.setNumber));
     return WorkoutHistoryExercise(
       id: row['id'] as String,
+      exerciseId: row['exercise_id'] as String?,
       name: row['exercise_name_snapshot'] as String,
       exerciseType: row['exercise_type_snapshot'] as String,
       sortOrder: _integer(row['sort_order']),

@@ -66,8 +66,7 @@ class AiCoachContextScopeResolver {
       'press',
       'row',
       'progressive',
-      'pr',
-    ]);
+    ]) || RegExp(r'\bpr\b').hasMatch(normalized);
     final isProgress = _containsAny(normalized, const [
       'kilo',
       'hedef',
@@ -76,15 +75,19 @@ class AiCoachContextScopeResolver {
     ]);
 
     if (isNutrition && !isWorkout) {
-      return const AiCoachContextRequest(
+      final recommendationKind = _nutritionRecommendationKind(normalized);
+      return AiCoachContextRequest(
         scopes: {
-          AiContextScope.user,
           AiContextScope.nutrition,
-          AiContextScope.progress,
+          if (recommendationKind != AiNutritionRecommendationKind.none)
+            AiContextScope.foodCandidates,
         },
         maxRecentWorkouts: 0,
         maxExerciseSessions: 0,
         maxExercises: 0,
+        nutritionRecommendationKind: recommendationKind,
+        requestedNutritionTarget: _nutritionTarget(normalized),
+        availableFoodQueries: _availableFoods(normalized),
       );
     }
     if (isWorkout && !isNutrition) {
@@ -159,6 +162,62 @@ class AiCoachContextScopeResolver {
       if (value.contains(exercise)) return exercise;
     }
     return null;
+  }
+
+  AiNutritionRecommendationKind _nutritionRecommendationKind(String value) {
+    final asksForFood = _containsAny(value, const [
+      'ne yiyebilirim',
+      'ne yiyim',
+      'yemek oner',
+      'secenek oner',
+      'ogun olustur',
+      'ogunu olustur',
+      'aksam ne',
+      'aksam',
+      'evde ',
+    ]);
+    if (!asksForFood) return AiNutritionRecommendationKind.none;
+    return _containsAny(value, const ['ogun', 'aksam', 'evde '])
+        ? AiNutritionRecommendationKind.meal
+        : AiNutritionRecommendationKind.singleFood;
+  }
+
+  AiRequestedNutritionTarget? _nutritionTarget(String value) {
+    double? numberBefore(List<String> units) {
+      for (final unit in units) {
+        final match = RegExp(
+          '(\\d+(?:[.,]\\d+)?)\\s*(?:$unit)',
+        ).firstMatch(value);
+        if (match != null) {
+          return double.tryParse(match.group(1)!.replaceAll(',', '.'));
+        }
+      }
+      return null;
+    }
+
+    final target = AiRequestedNutritionTarget(
+      calories: numberBefore(const ['kcal', 'kalori']),
+      proteinG: numberBefore(const ['g\\s*protein', 'gram\\s*protein']),
+      carbohydrateG: numberBefore(const [
+        'g\\s*karbonhidrat',
+        'gram\\s*karbonhidrat',
+      ]),
+      fatG: numberBefore(const ['g\\s*yag', 'gram\\s*yag']),
+    );
+    return target.hasAny ? target : null;
+  }
+
+  List<String> _availableFoods(String value) {
+    if (!value.contains('evde ')) return const [];
+    final segment = value
+        .split('evde ')[1]
+        .split(RegExp(r'\b(?:var|ile|30|40|50|protein|kalori)\b'))
+        .first;
+    return segment
+        .split(RegExp(r'\s*(?:,| ve )\s*'))
+        .map((item) => item.trim())
+        .where((item) => item.length > 1)
+        .toList(growable: false);
   }
 
   String _normalize(String value) => value

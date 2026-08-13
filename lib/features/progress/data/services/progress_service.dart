@@ -73,6 +73,7 @@ class ProgressService implements ProgressDataSource {
           ended_at,
           workout_session_exercises (
             id,
+            exercise_id,
             exercise_name_snapshot,
             exercise_type_snapshot,
             sort_order,

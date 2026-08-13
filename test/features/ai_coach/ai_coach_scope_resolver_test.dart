@@ -8,7 +8,7 @@ void main() {
   test('nutrition sorusunda yalnız ilgili context kapsamını seçer', () {
     final request = resolver.resolve('Bugün 400 kalori kaldı, ne yiyebilirim?');
     expect(request.includes(AiContextScope.nutrition), isTrue);
-    expect(request.includes(AiContextScope.progress), isTrue);
+    expect(request.includes(AiContextScope.progress), isFalse);
     expect(request.includes(AiContextScope.workout), isFalse);
     expect(request.maxRecentWorkouts, 0);
   });
@@ -34,5 +34,45 @@ void main() {
     expect(request.includes(AiContextScope.exercisePerformance), isFalse);
     expect(request.includes(AiContextScope.progress), isFalse);
     expect(request.maxRecentWorkouts, 0);
+  });
+
+  test('protein önerisi nutrition ve food candidates kapsamını seçer', () {
+    final request = resolver.resolve(
+      '30 gram protein açığım var, bana 5 seçenek öner.',
+    );
+
+    expect(request.includes(AiContextScope.nutrition), isTrue);
+    expect(request.includes(AiContextScope.foodCandidates), isTrue);
+    expect(
+      request.nutritionRecommendationKind,
+      AiNutritionRecommendationKind.singleFood,
+    );
+    expect(request.requestedNutritionTarget?.proteinG, 30);
+  });
+
+  test('öğün ve evdeki yiyecekler doğru parse edilir', () {
+    final request = resolver.resolve(
+      'Evde yumurta, yoğurt ve tavuk var. 30 g protein açığım var.',
+    );
+
+    expect(
+      request.nutritionRecommendationKind,
+      AiNutritionRecommendationKind.meal,
+    );
+    expect(request.availableFoodQueries, ['yumurta', 'yogurt', 'tavuk']);
+    expect(request.requestedNutritionTarget?.proteinG, 30);
+  });
+
+  test('akşam öğünü için kalori ve protein hedefi okunur', () {
+    final request = resolver.resolve(
+      'Bugün 600 kcal ve 40 g protein kaldı. Akşam öğünü oluştur.',
+    );
+
+    expect(request.requestedNutritionTarget?.calories, 600);
+    expect(request.requestedNutritionTarget?.proteinG, 40);
+    expect(
+      request.nutritionRecommendationKind,
+      AiNutritionRecommendationKind.meal,
+    );
   });
 }

@@ -53,6 +53,12 @@ void main() {
       expect(performance.bestReps, 12);
       expect(performance.bestSessionVolumeKg, 1545);
       expect(performance.recentVolumeChangePercent, 3);
+      expect(performance.exerciseId, 'lat');
+      expect(performance.programTarget?.targetSets, 3);
+      expect(performance.signals.weightIncreased, isTrue);
+      expect(performance.signals.volumeIncreased, isTrue);
+      expect(performance.recommendation.canRecommend, isTrue);
+      expect(performance.recommendation.suggestedWeightKg, 55);
       expect(
         performance.personalRecords.map((record) => record.type),
         containsAll(['max_weight', 'max_reps', 'max_volume']),
@@ -116,6 +122,25 @@ void main() {
       },
     );
 
+    test(
+      'food candidates gerçek katalogdan ve hedefe göre oluşturulur',
+      () async {
+        final context = await _builder().build(
+          const AiCoachContextRequest(
+            scopes: {AiContextScope.nutrition, AiContextScope.foodCandidates},
+            nutritionRecommendationKind:
+                AiNutritionRecommendationKind.singleFood,
+            requestedNutritionTarget: AiRequestedNutritionTarget(proteinG: 30),
+          ),
+        );
+
+        final recommendations = context.nutritionRecommendations!;
+        expect(recommendations.candidates, isNotEmpty);
+        expect(recommendations.candidates.first.foodId, 'chicken');
+        expect(recommendations.candidates.first.name, 'Tavuk Göğsü');
+      },
+    );
+
     test('boş veri kaynaklarında sahte veri üretmez', () async {
       final context = await _builder(
         nutritionDay: _emptyNutritionDay,
@@ -159,7 +184,27 @@ void main() {
 
       expect(context.program?.tomorrow?.title, 'Çekiş');
       expect(context.workout?.recentCompletedWorkouts, isEmpty);
-      expect(context.exercisePerformances, isEmpty);
+      expect(context.exercisePerformances, hasLength(1));
+      expect(
+        context.exercisePerformances.single.recommendation.reasonCode,
+        'insufficient_history',
+      );
+    });
+
+    test('programda ve geçmişte olmayan egzersize sayısal öneri üretmez', () async {
+      final context = await _builder(
+        program: null,
+        progress: _emptyProgress,
+      ).build(const AiCoachContextRequest.forExercise('lat pulldown'));
+
+      final performance = context.exercisePerformances.single;
+      expect(performance.recentSessions, isEmpty);
+      expect(performance.recommendation.canRecommend, isFalse);
+      expect(
+        performance.recommendation.reasonCode,
+        'exercise_not_in_active_program',
+      );
+      expect(performance.recommendation.suggestedWeightKg, isNull);
     });
 
     test(
@@ -417,7 +462,24 @@ class _NutritionRepository implements NutritionRepository {
   Future<Result<void>> deleteFoodEntry(String entryId) =>
       throw UnimplementedError();
   @override
-  Future<Result<FoodCatalog>> loadCatalog() => throw UnimplementedError();
+  Future<Result<FoodCatalog>> loadCatalog() async => const Success(
+    FoodCatalog(
+      foods: [
+        FoodItem(
+          id: 'chicken',
+          name: 'Tavuk Göğsü',
+          source: 'public',
+          servingQuantity: 100,
+          servingUnit: 'g',
+          calories: 165,
+          proteinG: 31,
+          carbohydrateG: 0,
+          fatG: 3.6,
+          isFavorite: false,
+        ),
+      ],
+    ),
+  );
   @override
   Future<Result<void>> repeatFoodEntry(RepeatFoodEntryInput input) =>
       throw UnimplementedError();

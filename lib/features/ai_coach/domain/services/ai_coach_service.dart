@@ -26,12 +26,14 @@ class AiCoachReply {
     this.suggestions = const [],
     this.responseType,
     this.model,
+    this.metadata = const {},
   });
 
   final String message;
   final List<String> suggestions;
   final String? responseType;
   final String? model;
+  final Map<String, Object?> metadata;
 
   factory AiCoachReply.fromJson(Map<String, Object?> json) {
     final answer = json['answer'];
@@ -51,6 +53,11 @@ class AiCoachReply {
           : const [],
       responseType: json['response_type'] as String?,
       model: json['model'] as String?,
+      metadata: json['metadata'] is Map
+          ? (json['metadata'] as Map).map(
+              (key, value) => MapEntry(key.toString(), value),
+            )
+          : const {},
     );
   }
 }

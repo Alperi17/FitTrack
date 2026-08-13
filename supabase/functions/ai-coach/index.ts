@@ -81,7 +81,10 @@ Deno.serve(async (request: Request) => {
       }
 
       try {
-        const coachResponse = parseGeminiResponse(await response.json());
+        const coachResponse = parseGeminiResponse(
+          await response.json(),
+          payload.context,
+        );
         return json({ ...coachResponse, model: geminiModel }, 200);
       } catch (error) {
         if (attempt === 1) continue;

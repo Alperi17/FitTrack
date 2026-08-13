@@ -8,6 +8,7 @@ export type CoachResponse = {
   answer: string;
   suggestions: string[];
   response_type?: string;
+  metadata?: Record<string, unknown>;
 };
 
 const forbiddenKeys = [
@@ -28,6 +29,9 @@ const allowedResponseTypes = new Set([
   "nutrition",
   "workout",
   "progress",
+  "progressive_overload",
+  "nutrition_recommendation",
+  "meal_recommendation",
 ]);
 
 export function parsePayload(value: unknown): CoachPayload {
@@ -54,7 +58,7 @@ export function parsePayload(value: unknown): CoachPayload {
   if (!Array.isArray(rawHistory) || rawHistory.length > 8) {
     throw new Error("invalid_history");
   }
-  const history = rawHistory.map((turn) => {
+  const history: CoachPayload["history"] = rawHistory.map((turn) => {
     if (!isRecord(turn)) throw new Error("invalid_history");
     const role = turn.role;
     const message = turn.message;
@@ -103,7 +107,7 @@ export function buildGeminiRequest(
       responseJsonSchema: {
         type: "object",
         additionalProperties: false,
-        required: ["answer", "suggestions", "response_type"],
+        required: ["answer", "suggestions", "response_type", "metadata"],
         properties: {
           answer: { type: "string" },
           suggestions: {
@@ -113,7 +117,31 @@ export function buildGeminiRequest(
           },
           response_type: {
             type: "string",
-            enum: ["general", "nutrition", "workout", "progress"],
+            enum: [
+              "general",
+              "nutrition",
+              "workout",
+              "progress",
+              "progressive_overload",
+              "nutrition_recommendation",
+              "meal_recommendation",
+            ],
+          },
+          metadata: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              exercise_id: { type: "string" },
+              food_ids: { type: "array", items: { type: "string" } },
+              confidence: {
+                type: "string",
+                enum: ["low", "medium", "high"],
+              },
+              data_source: {
+                type: "string",
+                enum: ["fittrack_context", "fittrack_food_catalog"],
+              },
+            },
           },
         },
       },
@@ -122,7 +150,10 @@ export function buildGeminiRequest(
   };
 }
 
-export function parseGeminiResponse(value: unknown): CoachResponse {
+export function parseGeminiResponse(
+  value: unknown,
+  context: Record<string, unknown> = {},
+): CoachResponse {
   if (!isRecord(value)) throw new Error("invalid_gemini_response");
   const candidates = value.candidates;
   if (!Array.isArray(candidates) || candidates.length === 0) {
@@ -159,8 +190,53 @@ export function parseGeminiResponse(value: unknown): CoachResponse {
       allowedResponseTypes.has(parsed.response_type)
     ? parsed.response_type
     : undefined;
+  const metadata = sanitizeMetadata(parsed.metadata, context);
 
-  return { answer, suggestions, response_type: responseType };
+  return { answer, suggestions, response_type: responseType, metadata };
+}
+
+function sanitizeMetadata(
+  value: unknown,
+  context: Record<string, unknown>,
+): Record<string, unknown> | undefined {
+  if (!isRecord(value) || containsForbiddenKey(value)) return undefined;
+  const metadata: Record<string, unknown> = {};
+  const allowedExerciseIds = collectIds(context.exercise_performance, "exercise_id");
+  const allowedFoodIds = collectIds(context.nutrition_recommendations, "food_id");
+  if (
+    typeof value.exercise_id === "string" &&
+    allowedExerciseIds.has(value.exercise_id)
+  ) metadata.exercise_id = value.exercise_id;
+  if (Array.isArray(value.food_ids)) {
+    metadata.food_ids = value.food_ids
+      .filter((item): item is string => typeof item === "string")
+      .filter((item) => allowedFoodIds.has(item))
+      .slice(0, 10);
+  }
+  if (["low", "medium", "high"].includes(String(value.confidence))) {
+    metadata.confidence = value.confidence;
+  }
+  if (["fittrack_context", "fittrack_food_catalog"].includes(String(value.data_source))) {
+    metadata.data_source = value.data_source;
+  }
+  return metadata;
+}
+
+function collectIds(value: unknown, key: string): Set<string> {
+  const ids = new Set<string>();
+  const visit = (child: unknown) => {
+    if (Array.isArray(child)) {
+      child.forEach(visit);
+      return;
+    }
+    if (!isRecord(child)) return;
+    for (const [childKey, nested] of Object.entries(child)) {
+      if (childKey === key && typeof nested === "string") ids.add(nested);
+      visit(nested);
+    }
+  };
+  visit(value);
+  return ids;
 }
 
 export function containsForbiddenKey(value: unknown): boolean {

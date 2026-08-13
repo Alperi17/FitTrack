@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:fittrack/core/data/result.dart';
+import 'package:fittrack/features/ai_coach/data/services/ai_nutrition_recommendation_engine.dart';
+import 'package:fittrack/features/ai_coach/data/services/ai_progressive_overload_analyzer.dart';
 import 'package:fittrack/features/ai_coach/domain/models/ai_coach_context.dart';
 import 'package:fittrack/features/nutrition/domain/models/nutrition_models.dart';
 import 'package:fittrack/features/nutrition/domain/repositories/nutrition_repository.dart';
@@ -18,6 +20,8 @@ class AiContextBuilder {
     this._progressRepository,
     this._workoutRepository, {
     DateTime Function()? now,
+    this.overloadAnalyzer = const AiProgressiveOverloadAnalyzer(),
+    this.nutritionEngine = const AiNutritionRecommendationEngine(),
   }) : _now = now ?? DateTime.now;
 
   final NutritionRepository _nutritionRepository;
@@ -25,6 +29,8 @@ class AiContextBuilder {
   final ProgressRepository _progressRepository;
   final WorkoutRepository _workoutRepository;
   final DateTime Function() _now;
+  final AiProgressiveOverloadAnalyzer overloadAnalyzer;
+  final AiNutritionRecommendationEngine nutritionEngine;
 
   Future<AiCoachContext> build(AiCoachContextRequest request) async {
     final now = _now();
@@ -51,23 +57,30 @@ class AiContextBuilder {
       request.includes(AiContextScope.workout)
           ? _require(_workoutRepository.loadActiveWorkout())
           : Future<WorkoutSessionModel?>.value(),
+      request.includes(AiContextScope.foodCandidates)
+          ? _require(_nutritionRepository.loadCatalog())
+          : Future<FoodCatalog?>.value(),
     ]);
 
     final nutrition = values[0] as NutritionDay?;
     final program = values[1] as TrainingProgram?;
     final progress = values[2] as ProgressSummary?;
     final activeWorkout = values[3] as WorkoutSessionModel?;
+    final foodCatalog = values[4] as FoodCatalog?;
     final recentWorkouts = _recentWorkouts(
       progress?.workoutHistory ?? const [],
       request.maxRecentWorkouts,
     );
 
+    final nutritionContext = nutrition == null
+        ? null
+        : _nutritionContext(nutrition);
     return AiCoachContext(
       generatedAt: now,
       user: request.includes(AiContextScope.user)
           ? _userContext(progress, program)
           : null,
-      nutrition: nutrition == null ? null : _nutritionContext(nutrition),
+      nutrition: nutritionContext,
       program: request.includes(AiContextScope.program) && program != null
           ? _programContext(program, today)
           : null,
@@ -77,10 +90,28 @@ class AiContextBuilder {
       exercisePerformances:
           request.includes(AiContextScope.exercisePerformance) &&
               progress != null
-          ? _exercisePerformance(progress, recentWorkouts, request)
+          ? _exercisePerformance(
+              progress,
+              recentWorkouts,
+              request,
+              program,
+              today,
+            )
           : const [],
       progress: request.includes(AiContextScope.progress) && progress != null
           ? _progressContext(progress, today)
+          : null,
+      nutritionRecommendations:
+          request.includes(AiContextScope.foodCandidates) &&
+              nutritionContext != null &&
+              foodCatalog != null
+          ? nutritionEngine.build(
+              kind: request.nutritionRecommendationKind,
+              nutrition: nutritionContext,
+              foods: foodCatalog.foods,
+              requestedTarget: request.requestedNutritionTarget,
+              availableFoodQueries: request.availableFoodQueries,
+            )
           : null,
     );
   }
@@ -151,6 +182,7 @@ class AiContextBuilder {
           .map(
             (exercise) => AiPlannedExerciseContext(
               name: exercise.name,
+              exerciseId: exercise.exerciseId,
               order: exercise.sortOrder,
               targetSets: exercise.targetSets,
               targetRepsMin: exercise.targetRepsMin,
@@ -207,6 +239,7 @@ class AiContextBuilder {
           .map(
             (exercise) => AiExerciseSessionContext(
               name: exercise.name,
+              exerciseId: exercise.exerciseId,
               performedAt: workout.startedAt,
               sets: exercise.sets.map(_historySet).toList(growable: false),
               totalVolumeKg: exercise.totalVolumeKg,
@@ -243,6 +276,7 @@ class AiContextBuilder {
               .toList(growable: false);
           return AiExerciseSessionContext(
             name: exercise.name,
+            exerciseId: exercise.exerciseId,
             performedAt: workout.startedAt,
             sets: sets,
             totalVolumeKg: sets.fold(0, (sum, set) => sum + set.volumeKg),
@@ -266,9 +300,48 @@ class AiContextBuilder {
     ProgressSummary progress,
     List<WorkoutHistoryItem> workouts,
     AiCoachContextRequest request,
+    TrainingProgram? program,
+    DateTime today,
   ) {
     final groups = <String, _ExercisePerformanceAccumulator>{};
     final query = _normalize(request.exerciseQuery?.trim() ?? '');
+
+    if (query.isNotEmpty) {
+      for (final day in program?.days ?? const <ProgramDay>[]) {
+        for (final exercise in day.exercises) {
+          if (_normalize(exercise.name).contains(query)) {
+            groups.putIfAbsent(
+              _normalize(exercise.name),
+              () => _ExercisePerformanceAccumulator(
+                exercise.name,
+                exercise.exerciseId,
+              ),
+            );
+          }
+        }
+      }
+      groups.putIfAbsent(
+        query,
+        () => _ExercisePerformanceAccumulator(
+          request.exerciseQuery!.trim(),
+          null,
+        ),
+      );
+    } else {
+      final tomorrowWeekday = today.add(const Duration(days: 1)).weekday;
+      for (final day in program?.days ?? const <ProgramDay>[]) {
+        if (day.scheduledWeekday != tomorrowWeekday) continue;
+        for (final exercise in day.exercises) {
+          groups.putIfAbsent(
+            _normalize(exercise.name),
+            () => _ExercisePerformanceAccumulator(
+              exercise.name,
+              exercise.exerciseId,
+            ),
+          );
+        }
+      }
+    }
 
     for (final workout in workouts) {
       for (final exercise in workout.exercises) {
@@ -276,8 +349,12 @@ class AiContextBuilder {
         if (query.isNotEmpty && !key.contains(query)) continue;
         final group = groups.putIfAbsent(
           key,
-          () => _ExercisePerformanceAccumulator(exercise.name),
+          () => _ExercisePerformanceAccumulator(
+            exercise.name,
+            exercise.exerciseId,
+          ),
         );
+        group.exerciseId ??= exercise.exerciseId;
         if (group.sessions.length < math.max(request.maxExerciseSessions, 0)) {
           group.sessions.add(
             AiExerciseSessionContext(
@@ -297,7 +374,7 @@ class AiContextBuilder {
       groups
           .putIfAbsent(
             key,
-            () => _ExercisePerformanceAccumulator(record.exerciseName),
+            () => _ExercisePerformanceAccumulator(record.exerciseName, null),
           )
           .records
           .add(
@@ -312,8 +389,47 @@ class AiContextBuilder {
 
     return groups.values
         .take(math.max(request.maxExercises, 0))
-        .map((group) => group.build())
+        .map((group) {
+          final target = _findProgramExercise(program, group.name);
+          final analysis = overloadAnalyzer.analyze(
+            sessions: group.sessions,
+            personalRecords: group.records,
+            programTarget: target,
+          );
+          return group.build(
+            exerciseId: target?.exerciseId ?? group.exerciseId,
+            programTarget: target,
+            signals: analysis.signals,
+            recommendation: analysis.recommendation,
+          );
+        })
         .toList(growable: false);
+  }
+
+  AiPlannedExerciseContext? _findProgramExercise(
+    TrainingProgram? program,
+    String exerciseName,
+  ) {
+    if (program == null) return null;
+    final query = _normalize(exerciseName);
+    for (final day in program.days) {
+      for (final exercise in day.exercises) {
+        if (_normalize(exercise.name) == query) {
+          return AiPlannedExerciseContext(
+            exerciseId: exercise.exerciseId,
+            name: exercise.name,
+            order: exercise.sortOrder,
+            targetSets: exercise.targetSets,
+            targetRepsMin: exercise.targetRepsMin,
+            targetRepsMax: exercise.targetRepsMax,
+            targetDurationSeconds: exercise.targetDurationSeconds,
+            targetDistanceKm: exercise.targetDistanceKm,
+            restSeconds: exercise.restSeconds,
+          );
+        }
+      }
+    }
+    return null;
   }
 
   AiProgressContext _progressContext(ProgressSummary progress, DateTime today) {
@@ -376,13 +492,19 @@ class AiContextBuilder {
 }
 
 class _ExercisePerformanceAccumulator {
-  _ExercisePerformanceAccumulator(this.name);
+  _ExercisePerformanceAccumulator(this.name, this.exerciseId);
 
   final String name;
+  String? exerciseId;
   final List<AiExerciseSessionContext> sessions = [];
   final List<AiPersonalRecordContext> records = [];
 
-  AiExercisePerformanceContext build() {
+  AiExercisePerformanceContext build({
+    required String? exerciseId,
+    required AiPlannedExerciseContext? programTarget,
+    required AiProgressiveOverloadSignals signals,
+    required AiProgressiveOverloadRecommendation recommendation,
+  }) {
     final sets = sessions.expand((session) => session.sets);
     final sessionBestWeight = sets
         .map((set) => set.weightKg)
@@ -404,6 +526,8 @@ class _ExercisePerformanceAccumulator {
 
     return AiExercisePerformanceContext(
       exerciseName: name,
+      exerciseId: exerciseId,
+      programTarget: programTarget,
       recentSessions: List.unmodifiable(sessions),
       personalRecords: List.unmodifiable(records),
       bestWeightKg: _maxDouble(sessionBestWeight, prWeight),
@@ -413,6 +537,8 @@ class _ExercisePerformanceAccumulator {
           latestVolume == null || previousVolume == null || previousVolume == 0
           ? null
           : ((latestVolume - previousVolume) / previousVolume) * 100,
+      signals: signals,
+      recommendation: recommendation,
     );
   }
 
