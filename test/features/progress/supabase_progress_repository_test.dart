@@ -56,6 +56,8 @@ void main() {
       expect(summary.nutritionHistory.first.proteinG, 35);
       expect(summary.nutritionHistory.first.carbohydrateG, 60);
       expect(summary.nutritionHistory.first.fatG, 20);
+      expect(summary.mainGoal, 'weight_loss');
+      expect(summary.trainingLevel, 'beginner');
     });
 
     test('7 ve 30 gun araliklarini veri kaynagina dogru aktarir', () async {
@@ -106,6 +108,8 @@ void main() {
 
 const _rawData = ProgressRawData(
   targets: {
+    'main_goal': 'weight_loss',
+    'training_level': 'beginner',
     'target_weight_kg': 80,
     'daily_calorie_target': 2200,
     'protein_target_g': 160,

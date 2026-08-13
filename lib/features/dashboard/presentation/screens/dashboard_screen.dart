@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:fittrack/core/widgets/app_error_view.dart';
+import 'package:fittrack/features/ai_coach/presentation/screens/ai_coach_screen.dart';
 import 'package:fittrack/features/dashboard/domain/models/dashboard_summary.dart';
 import 'package:fittrack/features/dashboard/presentation/controllers/water_controller.dart';
 import 'package:fittrack/features/dashboard/presentation/providers/dashboard_providers.dart';
@@ -108,6 +109,16 @@ class _DashboardHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
+          IconButton.filledTonal(
+            tooltip: 'AI Coach',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (context) => const AiCoachScreen(),
+              ),
+            ),
+            icon: const Icon(Icons.auto_awesome_outlined),
+          ),
+          const SizedBox(width: 8),
           IconButton.filledTonal(
             tooltip: 'Egzersiz kataloğu',
             onPressed: () => Navigator.of(context).push(

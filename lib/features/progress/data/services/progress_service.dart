@@ -42,7 +42,8 @@ class ProgressService implements ProgressDataSource {
     final targets = await _client
         .from('user_targets')
         .select(
-          'target_weight_kg, daily_calorie_target, protein_target_g, '
+          'main_goal, training_level, target_weight_kg, '
+          'daily_calorie_target, protein_target_g, '
           'carbohydrate_target_g, fat_target_g',
         )
         .eq('user_id', user.id)

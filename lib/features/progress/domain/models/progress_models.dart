@@ -147,6 +147,8 @@ class ProgressSummary {
     required this.workoutHistory,
     required this.personalRecords,
     required this.nutritionHistory,
+    this.mainGoal,
+    this.trainingLevel,
   });
 
   final ProgressRange range;
@@ -167,6 +169,8 @@ class ProgressSummary {
   final List<WorkoutHistoryItem> workoutHistory;
   final List<PersonalRecordItem> personalRecords;
   final List<DailyNutritionTotal> nutritionHistory;
+  final String? mainGoal;
+  final String? trainingLevel;
 
   bool get isEmpty =>
       currentWeightKg == null &&

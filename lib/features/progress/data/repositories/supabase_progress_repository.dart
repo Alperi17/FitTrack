@@ -84,6 +84,8 @@ class SupabaseProgressRepository extends RepositoryBase
         workoutHistory: workoutHistory,
         personalRecords: personalRecords,
         nutritionHistory: nutrition,
+        mainGoal: raw.targets?['main_goal'] as String?,
+        trainingLevel: raw.targets?['training_level'] as String?,
       );
     });
   }
