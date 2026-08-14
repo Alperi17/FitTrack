@@ -45,15 +45,20 @@ class AiCoachContextScopeResolver {
   AiCoachContextRequest resolve(String question) {
     final normalized = _normalize(question);
     final exerciseQuery = _exerciseQuery(normalized);
-    final isNutrition = _containsAny(normalized, const [
-      'kalori',
-      'protein',
-      'karbonhidrat',
-      'yag',
-      'makro',
-      'yemek',
-      'beslen',
-    ]);
+    final nutritionRecommendationKind = _nutritionRecommendationKind(
+      normalized,
+    );
+    final isNutrition =
+        nutritionRecommendationKind != AiNutritionRecommendationKind.none ||
+        _containsAny(normalized, const [
+          'kalori',
+          'protein',
+          'karbonhidrat',
+          'yag',
+          'makro',
+          'yemek',
+          'beslen',
+        ]);
     final isWorkout = _containsAny(normalized, const [
       'antrenman',
       'workout',
@@ -75,17 +80,16 @@ class AiCoachContextScopeResolver {
     ]);
 
     if (isNutrition && !isWorkout) {
-      final recommendationKind = _nutritionRecommendationKind(normalized);
       return AiCoachContextRequest(
         scopes: {
           AiContextScope.nutrition,
-          if (recommendationKind != AiNutritionRecommendationKind.none)
+          if (nutritionRecommendationKind != AiNutritionRecommendationKind.none)
             AiContextScope.foodCandidates,
         },
         maxRecentWorkouts: 0,
         maxExerciseSessions: 0,
         maxExercises: 0,
-        nutritionRecommendationKind: recommendationKind,
+        nutritionRecommendationKind: nutritionRecommendationKind,
         requestedNutritionTarget: _nutritionTarget(normalized),
         availableFoodQueries: _availableFoods(normalized),
       );
@@ -165,17 +169,28 @@ class AiCoachContextScopeResolver {
   }
 
   AiNutritionRecommendationKind _nutritionRecommendationKind(String value) {
-    final asksForFood = _containsAny(value, const [
-      'ne yiyebilirim',
-      'ne yiyim',
-      'yemek oner',
-      'secenek oner',
-      'ogun olustur',
-      'ogunu olustur',
-      'aksam ne',
-      'aksam',
-      'evde ',
-    ]);
+    final asksWhatToEat = RegExp(
+      r'\bne\s+(?:yiyebilirim|yiyim|yiyeyim|yesem|yemeliyim|yemem\s+gerekiyor|yemek)\b',
+    ).hasMatch(value);
+    final asksForSuggestion = RegExp(
+      r'\b(?:bana\s+)?ne\s+onerirsin\b',
+    ).hasMatch(value);
+    final directRequest = RegExp(
+      r'\b(?:yemek\s+oner|secenek\s+oner|ogun(?:u)?\s+olustur)\b',
+    ).hasMatch(value);
+    final asksToCloseProteinGap =
+        value.contains('protein acig') &&
+        RegExp(r'\bnasil\s+kapat').hasMatch(value);
+    final asksToCompleteCalories =
+        value.contains('kalori') &&
+        RegExp(r'\bnasil\s+tamamla').hasMatch(value);
+    final asksForFood =
+        asksWhatToEat ||
+        asksForSuggestion ||
+        directRequest ||
+        asksToCloseProteinGap ||
+        asksToCompleteCalories ||
+        value.contains('evde ');
     if (!asksForFood) return AiNutritionRecommendationKind.none;
     return _containsAny(value, const ['ogun', 'aksam', 'evde '])
         ? AiNutritionRecommendationKind.meal

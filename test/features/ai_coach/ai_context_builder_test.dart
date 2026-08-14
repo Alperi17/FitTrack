@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fittrack/core/data/result.dart';
+import 'package:fittrack/features/ai_coach/data/repositories/local_ai_coach_repository.dart';
 import 'package:fittrack/features/ai_coach/data/services/ai_context_builder.dart';
 import 'package:fittrack/features/ai_coach/domain/models/ai_coach_context.dart';
 import 'package:fittrack/features/nutrition/domain/models/nutrition_models.dart';
@@ -138,6 +139,34 @@ void main() {
         expect(recommendations.candidates, isNotEmpty);
         expect(recommendations.candidates.first.foodId, 'chicken');
         expect(recommendations.candidates.first.name, 'Tavuk Göğsü');
+      },
+    );
+
+    test(
+      'recommendation intent katalog yükler ve önerileri context içine koyar',
+      () async {
+        final nutrition = _NutritionRepository(_nutritionDay);
+        final builder = AiContextBuilder(
+          nutrition,
+          _ProgramRepository(null),
+          _ProgressRepository(_emptyProgress),
+          _WorkoutRepository(null),
+          now: _now,
+        );
+        final request = const AiCoachContextScopeResolver().resolve(
+          'Bugün kalan kalorilerimle ne yemem gerekiyor sence?',
+        );
+
+        final context = await builder.build(request);
+
+        expect(request.includes(AiContextScope.foodCandidates), isTrue);
+        expect(nutrition.catalogLoads, 1);
+        expect(context.nutritionRecommendations?.candidates, isNotEmpty);
+        expect(
+          context.nutritionRecommendations?.candidates.first.foodId,
+          'chicken',
+        );
+        expect(context.toJson(), contains('nutrition_recommendations'));
       },
     );
 
@@ -445,6 +474,7 @@ class _NutritionRepository implements NutritionRepository {
 
   final NutritionDay day;
   int loads = 0;
+  int catalogLoads = 0;
 
   @override
   Future<Result<NutritionDay>> loadDay(DateTime date) async {
@@ -462,24 +492,28 @@ class _NutritionRepository implements NutritionRepository {
   Future<Result<void>> deleteFoodEntry(String entryId) =>
       throw UnimplementedError();
   @override
-  Future<Result<FoodCatalog>> loadCatalog() async => const Success(
-    FoodCatalog(
-      foods: [
-        FoodItem(
-          id: 'chicken',
-          name: 'Tavuk Göğsü',
-          source: 'public',
-          servingQuantity: 100,
-          servingUnit: 'g',
-          calories: 165,
-          proteinG: 31,
-          carbohydrateG: 0,
-          fatG: 3.6,
-          isFavorite: false,
-        ),
-      ],
-    ),
-  );
+  Future<Result<FoodCatalog>> loadCatalog() async {
+    catalogLoads++;
+    return const Success(
+      FoodCatalog(
+        foods: [
+          FoodItem(
+            id: 'chicken',
+            name: 'Tavuk Göğsü',
+            source: 'public',
+            servingQuantity: 100,
+            servingUnit: 'g',
+            calories: 165,
+            proteinG: 31,
+            carbohydrateG: 0,
+            fatG: 3.6,
+            isFavorite: false,
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Future<Result<void>> repeatFoodEntry(RepeatFoodEntryInput input) =>
       throw UnimplementedError();

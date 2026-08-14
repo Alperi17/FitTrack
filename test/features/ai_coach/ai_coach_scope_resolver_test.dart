@@ -8,9 +8,61 @@ void main() {
   test('nutrition sorusunda yalnız ilgili context kapsamını seçer', () {
     final request = resolver.resolve('Bugün 400 kalori kaldı, ne yiyebilirim?');
     expect(request.includes(AiContextScope.nutrition), isTrue);
+    expect(request.includes(AiContextScope.foodCandidates), isTrue);
     expect(request.includes(AiContextScope.progress), isFalse);
     expect(request.includes(AiContextScope.workout), isFalse);
     expect(request.maxRecentWorkouts, 0);
+  });
+
+  group('nutrition recommendation routing', () {
+    for (final question in const [
+      'Ne yiyebilirim?',
+      'Ne yiyim?',
+      'Ne yesem?',
+      'Ne yemem gerekiyor?',
+      'Ne yemek?',
+      'Ne önerirsin?',
+      'Bana ne önerirsin?',
+      'Yemek öner.',
+      'Öğün oluştur.',
+      'Ne yemeliyim?',
+      'Kalan kalorilerimle ne yiyebilirim?',
+      'Bugün kalan kalorilerimle ne yemem gerekiyor sence?',
+      'Protein açığım var ne yiyebilirim?',
+      'Protein açığımı nasıl kapatırım?',
+      'Kalorimi nasıl tamamlarım?',
+    ]) {
+      test('"$question" öneri kapsamını seçer', () {
+        final request = resolver.resolve(question);
+
+        expect(request.includes(AiContextScope.nutrition), isTrue);
+        expect(request.includes(AiContextScope.foodCandidates), isTrue);
+        expect(
+          request.nutritionRecommendationKind,
+          isNot(AiNutritionRecommendationKind.none),
+        );
+      });
+    }
+  });
+
+  group('nutrition bilgi soruları', () {
+    for (final question in const [
+      'Bugün kaç gram proteinim kaldı?',
+      'Bugün kaç kalori kaldı?',
+      'Makrolarım nasıl?',
+      'Bugünkü beslenme özetim ne?',
+    ]) {
+      test('"$question" katalog kapsamını seçmez', () {
+        final request = resolver.resolve(question);
+
+        expect(request.includes(AiContextScope.nutrition), isTrue);
+        expect(request.includes(AiContextScope.foodCandidates), isFalse);
+        expect(
+          request.nutritionRecommendationKind,
+          AiNutritionRecommendationKind.none,
+        );
+      });
+    }
   });
 
   test('workout ve progressive overload sorusunda performansı seçer', () {
