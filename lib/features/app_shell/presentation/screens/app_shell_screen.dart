@@ -2,6 +2,7 @@ import 'package:fittrack/features/auth/presentation/controllers/auth_controller.
 import 'package:fittrack/features/auth/presentation/providers/auth_providers.dart';
 import 'package:fittrack/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:fittrack/features/nutrition/presentation/screens/nutrition_screen.dart';
+import 'package:fittrack/features/profile/presentation/screens/profile_screen.dart';
 import 'package:fittrack/features/programs/presentation/screens/program_screen.dart';
 import 'package:fittrack/features/progress/presentation/screens/progress_screen.dart';
 import 'package:flutter/material.dart';
@@ -23,16 +24,13 @@ class _AppShellScreenState extends ConsumerState<AppShellScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authStateProvider).value;
-    final authForm = ref.watch(authControllerProvider);
     final pages = [
       const DashboardScreen(),
       const ProgramScreen(),
       const NutritionScreen(),
       const ProgressScreen(),
-      _ProfileView(
-        email: widget.userEmail ?? auth?.email,
-        isLoading: authForm.isLoading,
-        errorMessage: authForm.error?.message,
+      ProfileScreen(
+        fallbackEmail: widget.userEmail ?? auth?.email,
         onSignOut:
             widget.onSignOut ??
             () => ref.read(authControllerProvider.notifier).signOut(),
@@ -76,66 +74,6 @@ class _AppShellScreenState extends ConsumerState<AppShellScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ProfileView extends StatelessWidget {
-  const _ProfileView({
-    required this.email,
-    required this.isLoading,
-    required this.errorMessage,
-    required this.onSignOut,
-  });
-
-  final String? email;
-  final bool isLoading;
-  final String? errorMessage;
-  final VoidCallback onSignOut;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Text(
-          'Profil',
-          style: Theme.of(
-            context,
-          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 28),
-        CircleAvatar(
-          radius: 34,
-          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-          child: const Icon(Icons.person, size: 36),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          email ?? 'FitTrack kullanıcısı',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 32),
-        if (errorMessage != null) ...[
-          Text(
-            errorMessage!,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-          const SizedBox(height: 12),
-        ],
-        OutlinedButton.icon(
-          onPressed: isLoading ? null : onSignOut,
-          icon: isLoading
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.logout),
-          label: const Text('Çıkış yap'),
-        ),
-      ],
     );
   }
 }
