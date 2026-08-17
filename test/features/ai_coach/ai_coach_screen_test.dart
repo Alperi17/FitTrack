@@ -13,6 +13,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('Türkçe karakterleri input ve repository katmanında korur', (
+    tester,
+  ) async {
+    const message =
+        'Bugün kaç kalori ve proteinim kaldı? ç Ç ğ Ğ ı İ ö Ö ş Ş ü Ü';
+    final repository = _Repository([
+      const Success(AiCoachReply(message: 'Test cevabı')),
+    ]);
+    await _pump(tester, repository);
+
+    await tester.enterText(find.byType(TextField), message);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller?.text,
+      message,
+    );
+
+    await tester.tap(find.byTooltip('Gönder'));
+    await tester.pumpAndSettle();
+
+    expect(repository.questions.single.message, message);
+    expect(find.text(message), findsOneWidget);
+  });
+
   testWidgets('empty state ve gönderilen mesajı gösterir', (tester) async {
     final repository = _Repository([
       const Success(
@@ -76,10 +99,7 @@ Future<void> _pump(WidgetTester tester, AiCoachRepository repository) {
   return tester.pumpWidget(
     ProviderScope(
       overrides: [aiCoachRepositoryProvider.overrideWithValue(repository)],
-      child: MaterialApp(
-        theme: AppTheme.light,
-        home: const AiCoachScreen(),
-      ),
+      child: MaterialApp(theme: AppTheme.light, home: const AiCoachScreen()),
     ),
   );
 }
@@ -90,9 +110,11 @@ class _Repository implements AiCoachRepository {
   final List<Result<AiCoachReply>> results;
   final Completer<Result<AiCoachReply>>? pending;
   int calls = 0;
+  final questions = <AiCoachQuestion>[];
 
   @override
   Future<Result<AiCoachReply>> answer(AiCoachQuestion question) async {
+    questions.add(question);
     final index = calls++;
     if (pending != null) return pending!.future;
     return results[index];

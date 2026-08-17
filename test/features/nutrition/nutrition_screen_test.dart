@@ -12,6 +12,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('arama alanı tüm Türkçe karakterleri görünür değerde korur', (
+    tester,
+  ) async {
+    const input = 'ç Ç ğ Ğ ı İ ö Ö ş Ş ü Ü';
+    await _pumpPicker(tester, foods: const [_yogurt]);
+
+    await tester.enterText(find.byType(TextField), input);
+
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller?.text,
+      input,
+    );
+  });
+
   testWidgets('77 besinlik katalog kaydırılarak görüntülenir', (tester) async {
     final foods = List.generate(
       77,
@@ -122,6 +136,94 @@ void main() {
     expect(find.text('1 dilim'), findsOneWidget);
   });
 
+  testWidgets('Türkçe ve ASCII aramalar aynı gerçek isimleri bulur', (
+    tester,
+  ) async {
+    const foods = [
+      _yogurt,
+      FoodItem(
+        id: 'strawberry',
+        name: 'Çilek',
+        source: 'public',
+        servingQuantity: 100,
+        servingUnit: 'g',
+        calories: 32,
+        proteinG: 0.7,
+        carbohydrateG: 7.7,
+        fatG: 0.3,
+        isFavorite: false,
+      ),
+      FoodItem(
+        id: 'milk',
+        name: 'Süt',
+        source: 'public',
+        servingQuantity: 100,
+        servingUnit: 'ml',
+        calories: 61,
+        proteinG: 3.2,
+        carbohydrateG: 4.8,
+        fatG: 3.3,
+        isFavorite: false,
+      ),
+      FoodItem(
+        id: 'turkey',
+        name: 'Hindi Göğsü',
+        source: 'public',
+        servingQuantity: 100,
+        servingUnit: 'g',
+        calories: 147,
+        proteinG: 30.1,
+        carbohydrateG: 0,
+        fatG: 2.1,
+        isFavorite: false,
+      ),
+      FoodItem(
+        id: 'egg',
+        name: 'Yumurta',
+        source: 'public',
+        servingQuantity: 1,
+        servingUnit: 'adet',
+        calories: 72,
+        proteinG: 6.3,
+        carbohydrateG: 0.4,
+        fatG: 4.8,
+        isFavorite: false,
+      ),
+      FoodItem(
+        id: 'chicken',
+        name: 'Tavuk Göğsü',
+        source: 'public',
+        servingQuantity: 100,
+        servingUnit: 'g',
+        calories: 165,
+        proteinG: 31,
+        carbohydrateG: 0,
+        fatG: 3.6,
+        isFavorite: false,
+      ),
+    ];
+    await _pumpPicker(tester, foods: foods);
+
+    for (final queryAndResult in const {
+      'tavuk': 'Tavuk Göğsü',
+      'yumurta': 'Yumurta',
+      'yoğurt': 'Yoğurt, Sade',
+      'YOĞURT': 'Yoğurt, Sade',
+      'hindi': 'Hindi Göğsü',
+      'çilek': 'Çilek',
+      'ÇİLEK': 'Çilek',
+      'süt': 'Süt',
+      'SÜT': 'Süt',
+      'yogurt': 'Yoğurt, Sade',
+      'cilek': 'Çilek',
+      'sut': 'Süt',
+    }.entries) {
+      await tester.enterText(find.byType(TextField), queryAndResult.key);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text(queryAndResult.value), findsOneWidget);
+    }
+  });
+
   testWidgets('arama filtresi 250 ms debounce sonrasında uygulanır', (
     tester,
   ) async {
@@ -210,6 +312,25 @@ void main() {
     expect(find.text('Yoğurt, Sade'), findsOneWidget);
     expect(find.text('Referans porsiyon: 100 g'), findsOneWidget);
     expect(find.text('61'), findsOneWidget);
+  });
+
+  testWidgets('porsiyon alanı sayısal input kısıtını korur', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: FoodAmountScreen(mealType: _meal, date: _date, food: _yogurt),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), '12aç,5');
+
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller?.text,
+      '12,5',
+    );
   });
 
   testWidgets('uzun Türkçe besin adı overflow oluşturmaz', (tester) async {

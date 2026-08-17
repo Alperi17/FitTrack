@@ -14,6 +14,37 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('arama alanı tüm Türkçe karakterleri görünür değerde korur', (
+    tester,
+  ) async {
+    const input = 'ç Ç ğ Ğ ı İ ö Ö ş Ş ü Ü';
+    await _pumpCatalog(tester, const Success([_bench, _row, _pushUp]));
+
+    await tester.enterText(find.byType(TextField), input);
+
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller?.text,
+      input,
+    );
+  });
+
+  testWidgets('Türkçe ve ASCII egzersiz aramaları aynı kaydı bulur', (
+    tester,
+  ) async {
+    await _pumpCatalog(tester, const Success([_bench, _row, _pushUp]));
+
+    for (final query in const ['şınav', 'sinav', 'ŞINAV']) {
+      await tester.enterText(find.byType(TextField), query);
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Şınav'), findsOneWidget);
+      expect(find.text('1 egzersiz bulundu'), findsOneWidget);
+    }
+
+    await tester.enterText(find.byType(TextField), 'row');
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Barbell Row'), findsOneWidget);
+  });
+
   testWidgets('katalog listeyi, aramayı ve empty state durumunu gösterir', (
     tester,
   ) async {
@@ -246,6 +277,17 @@ const _row = ExerciseCatalogItem(
   equipment: 'Barbell',
   exerciseType: 'strength',
   description: 'Barı gövdeye çekin.',
+);
+
+const _pushUp = ExerciseCatalogItem(
+  id: 'push-up',
+  name: 'Şınav',
+  slug: 'push-up',
+  primaryMuscleGroup: 'Göğüs',
+  secondaryMuscleGroups: ['Triceps', 'Omuz'],
+  equipment: 'Vücut Ağırlığı',
+  exerciseType: 'strength',
+  description: 'Gövdeyi düz tutarak kontrollü biçimde alçalıp yükselin.',
 );
 
 const _benchDetail = ExerciseDetail(
