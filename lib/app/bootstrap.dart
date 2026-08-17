@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fittrack/app/app.dart';
 import 'package:fittrack/core/config/app_environment.dart';
+import 'package:fittrack/core/config/auth_redirect_config.dart';
 import 'package:fittrack/core/supabase/supabase_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +28,13 @@ Future<void> bootstrap() async {
         await Supabase.initialize(
           url: environment.supabaseUrl,
           publishableKey: environment.supabasePublishableKey,
+          authOptions: FlutterAuthClientOptions(
+            authFlowType: AuthFlowType.pkce,
+            detectSessionInUri: true,
+            persistSession: true,
+            detectSessionInUriPredicate:
+                AuthRedirectConfig.shouldHandleAuthCallback,
+          ),
         );
         supabaseClient = Supabase.instance.client;
       }
