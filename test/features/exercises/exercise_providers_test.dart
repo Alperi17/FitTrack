@@ -1,5 +1,6 @@
 import 'package:fittrack/core/data/result.dart';
 import 'package:fittrack/features/exercises/domain/models/exercise_catalog_item.dart';
+import 'package:fittrack/features/exercises/domain/models/exercise_detail.dart';
 import 'package:fittrack/features/exercises/domain/repositories/exercise_repository.dart';
 import 'package:fittrack/features/exercises/presentation/providers/exercise_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,18 +42,54 @@ void main() {
     expect(container.read(exerciseFilterProvider).equipment, 'Barbell');
     expect(repository.loadCalls, 1);
   });
+
+  test(
+    'detail family provider exercise id aktarır ve sonucu cacheler',
+    () async {
+      final repository = _Repository(
+        const Success([_bench, _row]),
+        detailResult: const Success(_detail),
+      );
+      final container = ProviderContainer(
+        overrides: [exerciseRepositoryProvider.overrideWithValue(repository)],
+      );
+      addTearDown(container.dispose);
+
+      final first = container.read(
+        exerciseDetailProvider('exercise-id').future,
+      );
+      final second = container.read(
+        exerciseDetailProvider('exercise-id').future,
+      );
+
+      expect(await first, same(_detail));
+      expect(await second, same(_detail));
+      expect(repository.detailIds, ['exercise-id']);
+    },
+  );
 }
 
 class _Repository implements ExerciseRepository {
-  _Repository(this.result);
+  _Repository(
+    this.result, {
+    this.detailResult = const Success<ExerciseDetail?>(null),
+  });
 
   final Result<List<ExerciseCatalogItem>> result;
+  final Result<ExerciseDetail?> detailResult;
   int loadCalls = 0;
+  final List<String> detailIds = [];
 
   @override
   Future<Result<List<ExerciseCatalogItem>>> loadActiveExercises() async {
     loadCalls++;
     return result;
+  }
+
+  @override
+  Future<Result<ExerciseDetail?>> loadExerciseDetail(String exerciseId) async {
+    detailIds.add(exerciseId);
+    return detailResult;
   }
 }
 
@@ -76,4 +113,19 @@ const _row = ExerciseCatalogItem(
   equipment: 'Barbell',
   exerciseType: 'strength',
   description: 'Row',
+);
+
+const _detail = ExerciseDetail(
+  id: 'exercise-id',
+  name: 'Bench Press',
+  slug: 'bench-press',
+  primaryMuscleGroup: 'Göğüs',
+  secondaryMuscleGroups: ['Omuz', 'Triceps'],
+  equipment: 'Barbell',
+  exerciseType: 'strength',
+  description: 'Press',
+  difficulty: 'intermediate',
+  instructions: ['Hazırlan.', 'İt.', 'Kontrollü dön.'],
+  isActive: true,
+  media: [],
 );

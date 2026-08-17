@@ -5,6 +5,7 @@ import 'package:fittrack/core/supabase/supabase_providers.dart';
 import 'package:fittrack/features/exercises/data/repositories/supabase_exercise_repository.dart';
 import 'package:fittrack/features/exercises/data/services/exercise_service.dart';
 import 'package:fittrack/features/exercises/domain/models/exercise_catalog_item.dart';
+import 'package:fittrack/features/exercises/domain/models/exercise_detail.dart';
 import 'package:fittrack/features/exercises/domain/models/exercise_filter.dart';
 import 'package:fittrack/features/exercises/domain/repositories/exercise_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,6 +29,19 @@ final exerciseCatalogProvider = FutureProvider<List<ExerciseCatalogItem>>((
     Failure<List<ExerciseCatalogItem>>(:final error) => throw error,
   };
 });
+
+final exerciseDetailProvider = FutureProvider.family<ExerciseDetail?, String>((
+  ref,
+  exerciseId,
+) async {
+  final result = await ref
+      .watch(exerciseRepositoryProvider)
+      .loadExerciseDetail(exerciseId);
+  return switch (result) {
+    Success<ExerciseDetail?>(:final data) => data,
+    Failure<ExerciseDetail?>(:final error) => throw error,
+  };
+}, retry: (_, _) => null);
 
 class ExerciseFilterController extends Notifier<ExerciseFilter> {
   Timer? _debounce;

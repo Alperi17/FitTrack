@@ -12,7 +12,7 @@ class ExerciseCatalogScreen extends StatelessWidget {
       body: ExerciseCatalogContent(
         onExerciseTap: (exercise) => Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (context) => ExerciseDetailScreen(exercise: exercise),
+            builder: (context) => ExerciseDetailScreen(exerciseId: exercise.id),
           ),
         ),
       ),

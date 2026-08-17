@@ -2,6 +2,7 @@ import 'package:fittrack/app/theme/app_theme.dart';
 import 'package:fittrack/core/data/result.dart';
 import 'package:fittrack/core/error/app_exception.dart';
 import 'package:fittrack/features/exercises/domain/models/exercise_catalog_item.dart';
+import 'package:fittrack/features/exercises/domain/models/exercise_detail.dart';
 import 'package:fittrack/features/exercises/domain/repositories/exercise_repository.dart';
 import 'package:fittrack/features/exercises/presentation/providers/exercise_providers.dart';
 import 'package:fittrack/features/exercises/presentation/screens/exercise_catalog_screen.dart';
@@ -57,15 +58,60 @@ void main() {
   });
 
   testWidgets('egzersiz kartından detay ekranını açar', (tester) async {
-    await _pumpCatalog(tester, const Success([_bench]));
+    await _pumpCatalog(
+      tester,
+      const Success([_bench]),
+      detailResult: const Success(_benchDetail),
+    );
 
     await tester.tap(find.text('Bench Press'));
     await tester.pumpAndSettle();
 
     expect(find.byType(ExerciseDetailScreen), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('exercise-info-card')),
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Ana kas grubu'), findsOneWidget);
     expect(find.text('İkincil kas grupları'), findsOneWidget);
     expect(find.text('Kuvvet'), findsOneWidget);
+    expect(find.text('Orta'), findsOneWidget);
+  });
+
+  testWidgets('detailden dönünce catalog arama ve filtre state korunur', (
+    tester,
+  ) async {
+    await _pumpCatalog(
+      tester,
+      const Success([_bench, _row]),
+      detailResult: const Success(_benchDetail),
+    );
+
+    await tester.enterText(find.byType(TextField), 'bench');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Ekipman'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dumbbell').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bench Press'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ExerciseDetailScreen), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 egzersiz bulundu'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller?.text,
+      'bench',
+    );
+    expect(
+      tester
+          .widget<FilterChip>(find.widgetWithText(FilterChip, 'Dumbbell'))
+          .selected,
+      isTrue,
+    );
   });
 
   testWidgets('kas grubu ve ekipman filtrelerini birlikte uygular', (
@@ -139,12 +185,15 @@ void main() {
 
 Future<void> _pumpCatalog(
   WidgetTester tester,
-  Result<List<ExerciseCatalogItem>> result,
-) async {
+  Result<List<ExerciseCatalogItem>> result, {
+  Result<ExerciseDetail?> detailResult = const Success(null),
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        exerciseRepositoryProvider.overrideWithValue(_Repository(result)),
+        exerciseRepositoryProvider.overrideWithValue(
+          _Repository(result, detailResult: detailResult),
+        ),
       ],
       child: _app(const ExerciseCatalogScreen()),
     ),
@@ -163,13 +212,18 @@ MaterialApp _app(Widget home) {
 }
 
 class _Repository implements ExerciseRepository {
-  const _Repository(this.result);
+  const _Repository(this.result, {this.detailResult = const Success(null)});
 
   final Result<List<ExerciseCatalogItem>> result;
+  final Result<ExerciseDetail?> detailResult;
 
   @override
   Future<Result<List<ExerciseCatalogItem>>> loadActiveExercises() async =>
       result;
+
+  @override
+  Future<Result<ExerciseDetail?>> loadExerciseDetail(String exerciseId) async =>
+      detailResult;
 }
 
 const _bench = ExerciseCatalogItem(
@@ -192,4 +246,19 @@ const _row = ExerciseCatalogItem(
   equipment: 'Barbell',
   exerciseType: 'strength',
   description: 'Barı gövdeye çekin.',
+);
+
+const _benchDetail = ExerciseDetail(
+  id: 'bench',
+  name: 'Bench Press',
+  slug: 'bench-press',
+  primaryMuscleGroup: 'Göğüs',
+  secondaryMuscleGroups: ['Omuz', 'Triceps'],
+  equipment: 'Dumbbell',
+  exerciseType: 'strength',
+  description: 'Dumbbellları kontrollü biçimde yukarı itin.',
+  difficulty: 'intermediate',
+  instructions: ['Hazırlan.', 'Ağırlığı it.', 'Kontrollü biçimde indir.'],
+  isActive: true,
+  media: [],
 );
