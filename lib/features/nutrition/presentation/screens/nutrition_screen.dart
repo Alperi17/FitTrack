@@ -654,7 +654,7 @@ class _FoodPickerScreenState extends ConsumerState<FoodPickerScreen> {
           ),
           Expanded(
             child: catalog.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const _FoodCatalogLoading(),
               error: (error, stackTrace) => AppErrorView(
                 message: 'Yiyecek kataloğu yüklenemedi.',
                 onRetry: () => ref.invalidate(foodCatalogProvider),
@@ -662,18 +662,16 @@ class _FoodPickerScreenState extends ConsumerState<FoodPickerScreen> {
               data: (data) {
                 final foods = _filteredFoods(data.foods);
                 if (foods.isEmpty) {
-                  return const _EmptyFoodCatalog();
+                  return _EmptyFoodCatalog(message: _emptyMessage(data.foods));
                 }
                 return RefreshIndicator(
                   onRefresh: () => ref.refresh(foodCatalogProvider.future),
                   child: ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 24),
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
                     itemCount: foods.length,
-                    separatorBuilder: (context, index) => Divider(
-                      height: 1,
-                      color: Theme.of(context).colorScheme.outlineVariant,
-                    ),
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final food = foods[index];
                       return _FoodCatalogTile(
@@ -696,7 +694,7 @@ class _FoodPickerScreenState extends ConsumerState<FoodPickerScreen> {
   void _onSearchChanged(String value) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 250), () {
-      if (mounted) setState(() => _query = value.trim().toLowerCase());
+      if (mounted) setState(() => _query = _normalizeFoodSearch(value));
     });
   }
 
@@ -710,11 +708,22 @@ class _FoodPickerScreenState extends ConsumerState<FoodPickerScreen> {
     return foods
         .where((food) {
           final matchesFilter = _filter == _FoodFilter.all || food.isFavorite;
-          final searchable = '${food.name} ${food.brand ?? ''}'.toLowerCase();
+          final searchable = _normalizeFoodSearch(
+            '${food.name} ${food.brand ?? ''}',
+          );
           return matchesFilter &&
               (_query.isEmpty || searchable.contains(_query));
         })
         .toList(growable: false);
+  }
+
+  String _emptyMessage(List<FoodItem> allFoods) {
+    if (allFoods.isEmpty) return 'Henüz besin bulunmuyor.';
+    if (_query.isNotEmpty) return 'Aradığın besin bulunamadı.';
+    if (_filter == _FoodFilter.favorites) {
+      return 'Henüz favori besinin yok.';
+    }
+    return 'Henüz besin bulunmuyor.';
   }
 
   Future<void> _toggleFavorite(FoodItem food) async {
@@ -766,31 +775,108 @@ class _FoodCatalogTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      onTap: isBusy ? null : onSelected,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-      title: Text(
-        food.name,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontWeight: FontWeight.w700),
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: colors.outlineVariant),
       ),
-      subtitle: Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Text(
-          '${_decimal(food.servingQuantity)} ${food.servingUnit} · '
-          '${food.calories.round()} kcal\n'
-          'P ${food.proteinG.toStringAsFixed(1)} · '
-          'K ${food.carbohydrateG.toStringAsFixed(1)} · '
-          'Y ${food.fatG.toStringAsFixed(1)} g',
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: isBusy ? null : onSelected,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      food.name,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${_decimal(food.servingQuantity)} ${food.servingUnit}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      '${_decimal(food.calories)} kcal',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: colors.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
+                      children: [
+                        _FoodMacroText(label: 'P', value: food.proteinG),
+                        _FoodMacroText(label: 'K', value: food.carbohydrateG),
+                        _FoodMacroText(label: 'Y', value: food.fatG),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: food.isFavorite ? 'Favoriden çıkar' : 'Favoriye ekle',
+                onPressed: isBusy ? null : onFavorite,
+                icon: Icon(
+                  food.isFavorite ? Icons.favorite : Icons.favorite_border,
+                  color: food.isFavorite ? const Color(0xFFD45B57) : null,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-      trailing: IconButton(
-        tooltip: food.isFavorite ? 'Favoriden çıkar' : 'Favoriye ekle',
-        onPressed: isBusy ? null : onFavorite,
-        icon: Icon(
-          food.isFavorite ? Icons.favorite : Icons.favorite_border,
-          color: food.isFavorite ? const Color(0xFFD45B57) : null,
+    );
+  }
+}
+
+class _FoodMacroText extends StatelessWidget {
+  const _FoodMacroText({required this.label, required this.value});
+
+  final String label;
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      '$label ${_decimal(value)} g',
+      style: Theme.of(
+        context,
+      ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+    );
+  }
+}
+
+class _FoodCatalogLoading extends StatelessWidget {
+  const _FoodCatalogLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.surfaceContainerLow;
+    return ListView.separated(
+      key: const ValueKey('food-catalog-loading'),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+      itemCount: 5,
+      separatorBuilder: (context, index) => const SizedBox(height: 8),
+      itemBuilder: (context, index) => Container(
+        height: 122,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(8),
         ),
       ),
     );
@@ -798,7 +884,9 @@ class _FoodCatalogTile extends StatelessWidget {
 }
 
 class _EmptyFoodCatalog extends StatelessWidget {
-  const _EmptyFoodCatalog();
+  const _EmptyFoodCatalog({required this.message});
+
+  final String message;
 
   @override
   Widget build(BuildContext context) {
@@ -814,15 +902,25 @@ class _EmptyFoodCatalog extends StatelessWidget {
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Bu filtreye uygun yiyecek bulunamadı.',
-              textAlign: TextAlign.center,
-            ),
+            Text(message, textAlign: TextAlign.center),
           ],
         ),
       ),
     );
   }
+}
+
+String _normalizeFoodSearch(String value) {
+  return value
+      .trim()
+      .toLowerCase()
+      .replaceAll('ç', 'c')
+      .replaceAll('ğ', 'g')
+      .replaceAll('ı', 'i')
+      .replaceAll('ö', 'o')
+      .replaceAll('ş', 's')
+      .replaceAll('ü', 'u')
+      .replaceAll('\u0307', '');
 }
 
 class FoodAmountScreen extends ConsumerStatefulWidget {
