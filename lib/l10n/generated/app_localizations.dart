@@ -193,6 +193,126 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Doğrulama bağlantısı e-posta adresine gönderildi.'**
   String get confirmationEmailSent;
+
+  /// No description provided for @checkEmailTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-postanı kontrol et'**
+  String get checkEmailTitle;
+
+  /// No description provided for @checkEmailDescription.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesabını etkinleştirmek için doğrulama bağlantısını aç.'**
+  String get checkEmailDescription;
+
+  /// No description provided for @resendVerification.
+  ///
+  /// In tr, this message translates to:
+  /// **'Doğrulama e-postasını yeniden gönder'**
+  String get resendVerification;
+
+  /// No description provided for @verificationEmailResent.
+  ///
+  /// In tr, this message translates to:
+  /// **'Doğrulama e-postası yeniden gönderildi.'**
+  String get verificationEmailResent;
+
+  /// No description provided for @resendCooldown.
+  ///
+  /// In tr, this message translates to:
+  /// **'{seconds} saniye sonra yeniden gönderebilirsin'**
+  String resendCooldown(int seconds);
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şifremi unuttum'**
+  String get forgotPassword;
+
+  /// No description provided for @resetPasswordTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şifreni sıfırla'**
+  String get resetPasswordTitle;
+
+  /// No description provided for @resetPasswordDescription.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şifre yenileme bağlantısını göndereceğimiz e-posta adresini gir.'**
+  String get resetPasswordDescription;
+
+  /// No description provided for @sendResetLink.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sıfırlama bağlantısı gönder'**
+  String get sendResetLink;
+
+  /// No description provided for @resetEmailSent.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şifre yenileme bağlantısı e-posta adresine gönderildi.'**
+  String get resetEmailSent;
+
+  /// No description provided for @backToSignIn.
+  ///
+  /// In tr, this message translates to:
+  /// **'Girişe dön'**
+  String get backToSignIn;
+
+  /// No description provided for @newPasswordTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni şifre belirle'**
+  String get newPasswordTitle;
+
+  /// No description provided for @newPasswordDescription.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesabın için en az 8 karakterli yeni bir şifre oluştur.'**
+  String get newPasswordDescription;
+
+  /// No description provided for @newPassword.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni şifre'**
+  String get newPassword;
+
+  /// No description provided for @confirmPassword.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni şifreyi doğrula'**
+  String get confirmPassword;
+
+  /// No description provided for @passwordsDoNotMatch.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şifreler eşleşmiyor.'**
+  String get passwordsDoNotMatch;
+
+  /// No description provided for @updatePassword.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şifreyi güncelle'**
+  String get updatePassword;
+
+  /// No description provided for @passwordUpdated.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şifren güncellendi.'**
+  String get passwordUpdated;
+
+  /// No description provided for @invalidAuthLink.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu bağlantı geçersiz veya süresi dolmuş. Lütfen yeni bir bağlantı iste.'**
+  String get invalidAuthLink;
+
+  /// No description provided for @dismiss.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapat'**
+  String get dismiss;
 }
 
 class _AppLocalizationsDelegate

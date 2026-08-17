@@ -1,5 +1,6 @@
 import 'package:fittrack/app/router/app_flow_provider.dart';
 import 'package:fittrack/core/config/app_environment.dart';
+import 'package:fittrack/features/auth/domain/models/auth_event.dart';
 import 'package:fittrack/features/auth/domain/models/auth_user.dart';
 import 'package:fittrack/features/auth/presentation/providers/auth_providers.dart';
 import 'package:fittrack/features/onboarding/presentation/providers/onboarding_providers.dart';
@@ -43,15 +44,50 @@ void main() {
 
     expect(container.read(appFlowProvider).destination, AppDestination.home);
   });
+
+  test('password recovery eventinde auth ekranini korur', () async {
+    final container = _authenticatedContainer(
+      onboardingCompleted: true,
+      authEvent: const AuthEvent(
+        type: AuthEventType.passwordRecovery,
+        user: AuthUser(id: 'user-id', email: 'alper@example.com'),
+      ),
+    );
+    addTearDown(container.dispose);
+
+    expect(
+      container.read(appFlowProvider).destination,
+      AppDestination.passwordRecovery,
+    );
+  });
+
+  test('session restore auth eventi gelene kadar splash durumunu korur', () {
+    final container = ProviderContainer(
+      overrides: [
+        appEnvironmentProvider.overrideWithValue(_environment),
+        authStateProvider.overrideWithValue(
+          const AsyncData(AuthUser(id: 'user-id', email: 'alper@example.com')),
+        ),
+        authEventProvider.overrideWithValue(const AsyncLoading()),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    expect(container.read(appFlowProvider).destination, AppDestination.loading);
+  });
 }
 
-ProviderContainer _authenticatedContainer({required bool onboardingCompleted}) {
+ProviderContainer _authenticatedContainer({
+  required bool onboardingCompleted,
+  AuthEvent authEvent = const AuthEvent(type: AuthEventType.initialSession),
+}) {
   return ProviderContainer(
     overrides: [
       appEnvironmentProvider.overrideWithValue(_environment),
       authStateProvider.overrideWithValue(
         const AsyncData(AuthUser(id: 'user-id', email: 'alper@example.com')),
       ),
+      authEventProvider.overrideWithValue(AsyncData(authEvent)),
       onboardingCompletedProvider.overrideWithValue(
         AsyncData(onboardingCompleted),
       ),

@@ -15,5 +15,30 @@
   "invalidEmail": "Enter a valid email address.",
   "passwordTooShort": "Password must be at least 8 characters.",
   "authError": "The request could not be completed. Check your details and try again.",
-  "confirmationEmailSent": "A confirmation link was sent to your email address."
+  "confirmationEmailSent": "A confirmation link was sent to your email address.",
+  "checkEmailTitle": "Check your email",
+  "checkEmailDescription": "Open the confirmation link to activate your account.",
+  "resendVerification": "Resend confirmation email",
+  "verificationEmailResent": "The confirmation email was sent again.",
+  "resendCooldown": "You can resend in {seconds} seconds",
+  "@resendCooldown": {
+    "placeholders": {
+      "seconds": {"type": "int"}
+    }
+  },
+  "forgotPassword": "Forgot password",
+  "resetPasswordTitle": "Reset your password",
+  "resetPasswordDescription": "Enter the email address where we should send the password reset link.",
+  "sendResetLink": "Send reset link",
+  "resetEmailSent": "A password reset link was sent to your email address.",
+  "backToSignIn": "Back to sign in",
+  "newPasswordTitle": "Set a new password",
+  "newPasswordDescription": "Create a new password with at least 8 characters.",
+  "newPassword": "New password",
+  "confirmPassword": "Confirm new password",
+  "passwordsDoNotMatch": "Passwords do not match.",
+  "updatePassword": "Update password",
+  "passwordUpdated": "Your password was updated.",
+  "invalidAuthLink": "This link is invalid or has expired. Please request a new link.",
+  "dismiss": "Dismiss"
 }

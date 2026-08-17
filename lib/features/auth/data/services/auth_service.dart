@@ -6,6 +6,10 @@ class AuthService extends SupabaseService {
 
   final String? emailRedirectTo;
 
+  User? get currentUser => client.auth.currentUser;
+
+  Stream<AuthState> get authEvents => client.auth.onAuthStateChange;
+
   Stream<User?> get authStateChanges async* {
     yield client.auth.currentUser;
     yield* client.auth.onAuthStateChange.map((event) => event.session?.user);
@@ -27,6 +31,25 @@ class AuthService extends SupabaseService {
       password: password,
       emailRedirectTo: emailRedirectTo,
     );
+  }
+
+  Future<ResendResponse> resendVerification({required String email}) {
+    return client.auth.resend(
+      type: OtpType.signup,
+      email: email,
+      emailRedirectTo: emailRedirectTo,
+    );
+  }
+
+  Future<void> requestPasswordReset({required String email}) {
+    return client.auth.resetPasswordForEmail(
+      email,
+      redirectTo: emailRedirectTo,
+    );
+  }
+
+  Future<UserResponse> updatePassword({required String password}) {
+    return client.auth.updateUser(UserAttributes(password: password));
   }
 
   Future<void> signOut() => client.auth.signOut();

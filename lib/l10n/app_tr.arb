@@ -15,5 +15,30 @@
   "invalidEmail": "Geçerli bir e-posta adresi gir.",
   "passwordTooShort": "Şifre en az 8 karakter olmalı.",
   "authError": "İşlem tamamlanamadı. Bilgilerini kontrol edip tekrar dene.",
-  "confirmationEmailSent": "Doğrulama bağlantısı e-posta adresine gönderildi."
+  "confirmationEmailSent": "Doğrulama bağlantısı e-posta adresine gönderildi.",
+  "checkEmailTitle": "E-postanı kontrol et",
+  "checkEmailDescription": "Hesabını etkinleştirmek için doğrulama bağlantısını aç.",
+  "resendVerification": "Doğrulama e-postasını yeniden gönder",
+  "verificationEmailResent": "Doğrulama e-postası yeniden gönderildi.",
+  "resendCooldown": "{seconds} saniye sonra yeniden gönderebilirsin",
+  "@resendCooldown": {
+    "placeholders": {
+      "seconds": {"type": "int"}
+    }
+  },
+  "forgotPassword": "Şifremi unuttum",
+  "resetPasswordTitle": "Şifreni sıfırla",
+  "resetPasswordDescription": "Şifre yenileme bağlantısını göndereceğimiz e-posta adresini gir.",
+  "sendResetLink": "Sıfırlama bağlantısı gönder",
+  "resetEmailSent": "Şifre yenileme bağlantısı e-posta adresine gönderildi.",
+  "backToSignIn": "Girişe dön",
+  "newPasswordTitle": "Yeni şifre belirle",
+  "newPasswordDescription": "Hesabın için en az 8 karakterli yeni bir şifre oluştur.",
+  "newPassword": "Yeni şifre",
+  "confirmPassword": "Yeni şifreyi doğrula",
+  "passwordsDoNotMatch": "Şifreler eşleşmiyor.",
+  "updatePassword": "Şifreyi güncelle",
+  "passwordUpdated": "Şifren güncellendi.",
+  "invalidAuthLink": "Bu bağlantı geçersiz veya süresi dolmuş. Lütfen yeni bir bağlantı iste.",
+  "dismiss": "Kapat"
 }

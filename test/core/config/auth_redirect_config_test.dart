@@ -50,5 +50,23 @@ void main() {
         isFalse,
       );
     });
+
+    test('expired callback hatalarini SDK isleyicisine aktarir', () {
+      final uri = Uri.parse(
+        'com.alper.fittrack://login-callback/'
+        '?error=access_denied&error_code=otp_expired'
+        '&error_description=Email+link+is+invalid+or+has+expired',
+      );
+
+      expect(AuthRedirectConfig.shouldHandleAuthCallback(uri), isTrue);
+    });
+
+    test('desteklenmeyen callback parametrelerini yok sayar', () {
+      final uri = Uri.parse(
+        'com.alper.fittrack://login-callback/?source=notification',
+      );
+
+      expect(AuthRedirectConfig.shouldHandleAuthCallback(uri), isFalse);
+    });
   });
 }

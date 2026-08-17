@@ -58,4 +58,72 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get confirmationEmailSent =>
       'A confirmation link was sent to your email address.';
+
+  @override
+  String get checkEmailTitle => 'Check your email';
+
+  @override
+  String get checkEmailDescription =>
+      'Open the confirmation link to activate your account.';
+
+  @override
+  String get resendVerification => 'Resend confirmation email';
+
+  @override
+  String get verificationEmailResent =>
+      'The confirmation email was sent again.';
+
+  @override
+  String resendCooldown(int seconds) {
+    return 'You can resend in $seconds seconds';
+  }
+
+  @override
+  String get forgotPassword => 'Forgot password';
+
+  @override
+  String get resetPasswordTitle => 'Reset your password';
+
+  @override
+  String get resetPasswordDescription =>
+      'Enter the email address where we should send the password reset link.';
+
+  @override
+  String get sendResetLink => 'Send reset link';
+
+  @override
+  String get resetEmailSent =>
+      'A password reset link was sent to your email address.';
+
+  @override
+  String get backToSignIn => 'Back to sign in';
+
+  @override
+  String get newPasswordTitle => 'Set a new password';
+
+  @override
+  String get newPasswordDescription =>
+      'Create a new password with at least 8 characters.';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get confirmPassword => 'Confirm new password';
+
+  @override
+  String get passwordsDoNotMatch => 'Passwords do not match.';
+
+  @override
+  String get updatePassword => 'Update password';
+
+  @override
+  String get passwordUpdated => 'Your password was updated.';
+
+  @override
+  String get invalidAuthLink =>
+      'This link is invalid or has expired. Please request a new link.';
+
+  @override
+  String get dismiss => 'Dismiss';
 }

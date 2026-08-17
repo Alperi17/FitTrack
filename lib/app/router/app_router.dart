@@ -34,6 +34,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final target = switch (flow.destination) {
         AppDestination.loading => AppRoutes.splash,
         AppDestination.authentication => AppRoutes.auth,
+        AppDestination.passwordRecovery => AppRoutes.auth,
         AppDestination.onboarding => AppRoutes.onboarding,
         AppDestination.home => AppRoutes.home,
         AppDestination.error => AppRoutes.splash,

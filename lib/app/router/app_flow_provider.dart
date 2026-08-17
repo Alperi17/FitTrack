@@ -3,7 +3,14 @@ import 'package:fittrack/features/auth/presentation/providers/auth_providers.dar
 import 'package:fittrack/features/onboarding/presentation/providers/onboarding_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum AppDestination { loading, authentication, onboarding, home, error }
+enum AppDestination {
+  loading,
+  authentication,
+  passwordRecovery,
+  onboarding,
+  home,
+  error,
+}
 
 class AppFlowState {
   const AppFlowState(this.destination, {this.error});
@@ -29,6 +36,18 @@ final appFlowProvider = Provider<AppFlowState>((ref) {
     data: (user) {
       if (user == null) {
         return const AppFlowState(AppDestination.authentication);
+      }
+
+      final authEventState = ref.watch(authEventProvider);
+      if (authEventState.isLoading) {
+        return const AppFlowState(AppDestination.loading);
+      }
+      if (authEventState.hasError) {
+        return AppFlowState(AppDestination.error, error: authEventState.error);
+      }
+      final authEvent = authEventState.value;
+      if (authEvent?.isPasswordRecovery ?? false) {
+        return const AppFlowState(AppDestination.passwordRecovery);
       }
 
       final onboarding = ref.watch(onboardingCompletedProvider);

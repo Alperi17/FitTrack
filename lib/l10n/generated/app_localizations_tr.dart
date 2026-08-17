@@ -58,4 +58,72 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get confirmationEmailSent =>
       'Doğrulama bağlantısı e-posta adresine gönderildi.';
+
+  @override
+  String get checkEmailTitle => 'E-postanı kontrol et';
+
+  @override
+  String get checkEmailDescription =>
+      'Hesabını etkinleştirmek için doğrulama bağlantısını aç.';
+
+  @override
+  String get resendVerification => 'Doğrulama e-postasını yeniden gönder';
+
+  @override
+  String get verificationEmailResent =>
+      'Doğrulama e-postası yeniden gönderildi.';
+
+  @override
+  String resendCooldown(int seconds) {
+    return '$seconds saniye sonra yeniden gönderebilirsin';
+  }
+
+  @override
+  String get forgotPassword => 'Şifremi unuttum';
+
+  @override
+  String get resetPasswordTitle => 'Şifreni sıfırla';
+
+  @override
+  String get resetPasswordDescription =>
+      'Şifre yenileme bağlantısını göndereceğimiz e-posta adresini gir.';
+
+  @override
+  String get sendResetLink => 'Sıfırlama bağlantısı gönder';
+
+  @override
+  String get resetEmailSent =>
+      'Şifre yenileme bağlantısı e-posta adresine gönderildi.';
+
+  @override
+  String get backToSignIn => 'Girişe dön';
+
+  @override
+  String get newPasswordTitle => 'Yeni şifre belirle';
+
+  @override
+  String get newPasswordDescription =>
+      'Hesabın için en az 8 karakterli yeni bir şifre oluştur.';
+
+  @override
+  String get newPassword => 'Yeni şifre';
+
+  @override
+  String get confirmPassword => 'Yeni şifreyi doğrula';
+
+  @override
+  String get passwordsDoNotMatch => 'Şifreler eşleşmiyor.';
+
+  @override
+  String get updatePassword => 'Şifreyi güncelle';
+
+  @override
+  String get passwordUpdated => 'Şifren güncellendi.';
+
+  @override
+  String get invalidAuthLink =>
+      'Bu bağlantı geçersiz veya süresi dolmuş. Lütfen yeni bir bağlantı iste.';
+
+  @override
+  String get dismiss => 'Kapat';
 }
