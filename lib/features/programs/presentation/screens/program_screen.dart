@@ -188,7 +188,7 @@ class _NoActiveProgram extends StatelessWidget {
   }
 }
 
-class _ActiveProgramContent extends StatelessWidget {
+class _ActiveProgramContent extends StatefulWidget {
   const _ActiveProgramContent({
     required this.program,
     required this.activeWorkout,
@@ -198,8 +198,18 @@ class _ActiveProgramContent extends StatelessWidget {
   final WorkoutSessionModel? activeWorkout;
 
   @override
+  State<_ActiveProgramContent> createState() => _ActiveProgramContentState();
+}
+
+class _ActiveProgramContentState extends State<_ActiveProgramContent> {
+  String? _expandedDayId;
+
+  @override
   Widget build(BuildContext context) {
+    final program = widget.program;
+    final activeWorkout = widget.activeWorkout;
     final today = program.dayForWeekday(DateTime.now().weekday);
+    final tomorrowWeekday = DateTime.now().add(const Duration(days: 1)).weekday;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
       children: [
@@ -253,7 +263,14 @@ class _ActiveProgramContent extends StatelessWidget {
         ...program.days.map(
           (day) => Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: _ScheduleDay(day: day),
+            child: _ScheduleDay(
+              day: day,
+              isExpanded: _expandedDayId == day.id,
+              isTomorrow: day.scheduledWeekday == tomorrowWeekday,
+              onTap: () => setState(() {
+                _expandedDayId = _expandedDayId == day.id ? null : day.id;
+              }),
+            ),
           ),
         ),
       ],
@@ -388,54 +405,190 @@ class _TodayWorkout extends ConsumerWidget {
 }
 
 class _ScheduleDay extends StatelessWidget {
-  const _ScheduleDay({required this.day});
+  const _ScheduleDay({
+    required this.day,
+    required this.isExpanded,
+    required this.isTomorrow,
+    required this.onTap,
+  });
 
   final ProgramDay day;
+  final bool isExpanded;
+  final bool isTomorrow;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final isToday = day.scheduledWeekday == DateTime.now().weekday;
     final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: isToday ? colors.secondaryContainer : colors.surfaceContainerLow,
+    final backgroundColor = isToday
+        ? colors.secondaryContainer
+        : isTomorrow
+        ? colors.primaryContainer.withValues(alpha: 0.45)
+        : colors.surfaceContainerLow;
+    final borderColor = isToday
+        ? colors.secondary
+        : isTomorrow
+        ? colors.primary.withValues(alpha: 0.65)
+        : colors.outlineVariant;
+
+    return Material(
+      color: backgroundColor,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: isToday ? colors.secondary : colors.outlineVariant,
+        side: BorderSide(color: borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  SizedBox(
+                    width: 78,
+                    child: Text(
+                      _weekdayLabel(day.scheduledWeekday),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (isTomorrow)
+                          Text(
+                            'Yarınki antrenman',
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                        Text(
+                          day.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          '${day.exercises.length} egzersiz',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (isToday) ...[
+                    const Icon(Icons.today_outlined, size: 20),
+                    const SizedBox(width: 4),
+                  ],
+                  AnimatedRotation(
+                    turns: isExpanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: const Icon(Icons.keyboard_arrow_down),
+                  ),
+                ],
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                alignment: Alignment.topCenter,
+                child: isExpanded
+                    ? _ScheduleExerciseList(exercises: day.exercises)
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
         ),
       ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 78,
-            child: Text(
-              _weekdayLabel(day.scheduledWeekday),
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-          Expanded(
-            child: Column(
+    );
+  }
+}
+
+class _ScheduleExerciseList extends StatelessWidget {
+  const _ScheduleExerciseList({required this.exercises});
+
+  final List<ProgramExercise> exercises;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        const SizedBox(height: 12),
+        Divider(height: 1, color: colors.outlineVariant),
+        const SizedBox(height: 12),
+        for (final exercise in exercises)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  day.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                SizedBox(
+                  width: 28,
+                  child: Text(
+                    '${exercise.sortOrder}.',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
-                Text(
-                  '${day.exercises.length} egzersiz',
-                  style: Theme.of(context).textTheme.bodySmall,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        exercise.name,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _exercisePrescription(exercise),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-          if (isToday) const Icon(Icons.today_outlined),
-        ],
-      ),
+      ],
     );
   }
+}
+
+String _exercisePrescription(ProgramExercise exercise) {
+  if (exercise.targetSets != null && exercise.targetRepsMin != null) {
+    final repetitions =
+        exercise.targetRepsMax == null ||
+            exercise.targetRepsMax == exercise.targetRepsMin
+        ? '${exercise.targetRepsMin}'
+        : '${exercise.targetRepsMin}-${exercise.targetRepsMax}';
+    return '${exercise.targetSets} set × $repetitions tekrar';
+  }
+
+  final targets = <String>[];
+  if (exercise.targetDurationSeconds != null) {
+    targets.add(_durationLabel(exercise.targetDurationSeconds!));
+  }
+  if (exercise.targetDistanceKm != null) {
+    targets.add('${exercise.targetDistanceKm!.toStringAsFixed(1)} km');
+  }
+  if (targets.isEmpty) return exercise.targetLabel;
+
+  final target = targets.join(' · ');
+  return exercise.targetSets == null || exercise.targetSets == 1
+      ? target
+      : '${exercise.targetSets} set × $target';
+}
+
+String _durationLabel(int totalSeconds) {
+  final minutes = totalSeconds ~/ 60;
+  final seconds = totalSeconds % 60;
+  if (minutes == 0) return '$seconds sn';
+  return seconds == 0 ? '$minutes dk' : '$minutes dk $seconds sn';
 }
 
 String _levelLabel(String value) => switch (value) {

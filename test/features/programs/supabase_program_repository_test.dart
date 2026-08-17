@@ -20,6 +20,9 @@ void main() {
     expect(programs, hasLength(1));
     expect(programs.single.isRecommended, isTrue);
     expect(programs.single.days.single.exercises.single.name, 'Goblet Squat');
+    expect(programs.single.days.single.exercises.single.targetSets, 3);
+    expect(programs.single.days.single.exercises.single.targetRepsMin, 10);
+    expect(programs.single.days.single.exercises.single.targetRepsMax, 12);
     expect(programs.single.exerciseCount, 1);
   });
 
