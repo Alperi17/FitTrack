@@ -6,6 +6,7 @@ import 'package:fittrack/features/dashboard/domain/models/dashboard_summary.dart
 import 'package:fittrack/features/dashboard/presentation/controllers/water_controller.dart';
 import 'package:fittrack/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:fittrack/features/exercises/presentation/screens/exercise_catalog_screen.dart';
+import 'package:fittrack/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -131,7 +132,11 @@ class _DashboardHeader extends StatelessWidget {
           const SizedBox(width: 8),
           IconButton.filledTonal(
             tooltip: 'Bildirimler',
-            onPressed: () {},
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (context) => const NotificationsScreen(),
+              ),
+            ),
             icon: const Icon(Icons.notifications_outlined),
           ),
         ],
