@@ -61,6 +61,62 @@ void main() {
         .select(ProgressRange.thirtyDays);
     expect(container.read(progressRangeProvider), ProgressRange.thirtyDays);
   });
+
+  test('vucut olcumu yalniz ilgili provider verisini yeniler', () async {
+    final progressRepository = _FakeProgressRepository();
+    final dashboardRepository = _FakeDashboardRepository();
+    final container = ProviderContainer(
+      overrides: [
+        progressRepositoryProvider.overrideWithValue(progressRepository),
+        dashboardRepositoryProvider.overrideWithValue(dashboardRepository),
+      ],
+    );
+    addTearDown(container.dispose);
+    final query = (
+      type: BodyMeasurementType.chest,
+      range: ProgressRange.sevenDays,
+    );
+    final bodySubscription = container.listen(
+      bodyMeasurementsProvider(query),
+      (previous, next) {},
+      fireImmediately: true,
+    );
+    final progressSubscription = container.listen(
+      progressSummaryProvider,
+      (previous, next) {},
+      fireImmediately: true,
+    );
+    final dashboardSubscription = container.listen(
+      dashboardSummaryProvider,
+      (previous, next) {},
+      fireImmediately: true,
+    );
+    addTearDown(bodySubscription.close);
+    addTearDown(progressSubscription.close);
+    addTearDown(dashboardSubscription.close);
+    await container.read(bodyMeasurementsProvider(query).future);
+    await container.read(progressSummaryProvider.future);
+    await container.read(dashboardSummaryProvider.future);
+    await container.read(progressControllerProvider.future);
+
+    final saved = await container
+        .read(progressControllerProvider.notifier)
+        .addBodyMeasurement(
+          AddBodyMeasurementInput(
+            type: BodyMeasurementType.chest,
+            valueCm: 101.5,
+            measuredAt: DateTime(2026, 8, 11, 12),
+          ),
+        );
+    await container.pump();
+    await container.read(bodyMeasurementsProvider(query).future);
+
+    expect(saved, isTrue);
+    expect(progressRepository.bodyAdds, 1);
+    expect(progressRepository.bodyLoads, 2);
+    expect(progressRepository.loads, 1);
+    expect(dashboardRepository.loads, 1);
+  });
 }
 
 const _emptySummary = ProgressSummary(
@@ -106,6 +162,14 @@ const _dashboard = DashboardSummary(
 class _FakeProgressRepository implements ProgressRepository {
   var loads = 0;
   var adds = 0;
+  var bodyLoads = 0;
+  var bodyAdds = 0;
+
+  @override
+  Future<Result<void>> addBodyMeasurement(AddBodyMeasurementInput input) async {
+    bodyAdds++;
+    return const Success(null);
+  }
 
   @override
   Future<Result<void>> addWeight(AddWeightInput input) async {
@@ -117,6 +181,17 @@ class _FakeProgressRepository implements ProgressRepository {
   Future<Result<ProgressSummary>> loadProgress(ProgressRange range) async {
     loads++;
     return const Success(_emptySummary);
+  }
+
+  @override
+  Future<Result<BodyMeasurementSeries>> loadBodyMeasurements(
+    BodyMeasurementType type,
+    ProgressRange range,
+  ) async {
+    bodyLoads++;
+    return Success(
+      BodyMeasurementSeries(type: type, range: range, measurements: const []),
+    );
   }
 }
 

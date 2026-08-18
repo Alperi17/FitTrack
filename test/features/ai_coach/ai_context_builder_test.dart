@@ -577,6 +577,16 @@ class _ProgressRepository implements ProgressRepository {
   @override
   Future<Result<void>> addWeight(AddWeightInput input) =>
       throw UnimplementedError();
+
+  @override
+  Future<Result<void>> addBodyMeasurement(AddBodyMeasurementInput input) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<BodyMeasurementSeries>> loadBodyMeasurements(
+    BodyMeasurementType type,
+    ProgressRange range,
+  ) => throw UnimplementedError();
 }
 
 class _WorkoutRepository implements WorkoutRepository {

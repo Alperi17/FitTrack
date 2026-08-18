@@ -95,10 +95,60 @@ class SupabaseProgressRepository extends RepositoryBase
     return guard(() => _service.addWeight(input));
   }
 
+  @override
+  Future<Result<BodyMeasurementSeries>> loadBodyMeasurements(
+    BodyMeasurementType type,
+    ProgressRange range,
+  ) {
+    return guard(() async {
+      final now = _now();
+      final rangeEnd = DateTime(now.year, now.month, now.day);
+      final rangeStart = rangeEnd.subtract(Duration(days: range.days - 1));
+      final rows = await _service.loadBodyMeasurements(
+        type: type,
+        rangeStart: rangeStart,
+        rangeEnd: rangeEnd,
+      );
+      final measurements =
+          rows
+              .map((row) => _bodyMeasurementFromRow(row, type))
+              .toList(growable: false)
+            ..sort((a, b) => a.measuredAt.compareTo(b.measuredAt));
+      return BodyMeasurementSeries(
+        type: type,
+        range: range,
+        measurements: measurements,
+      );
+    });
+  }
+
+  @override
+  Future<Result<void>> addBodyMeasurement(AddBodyMeasurementInput input) {
+    return guard(() => _service.addBodyMeasurement(input));
+  }
+
   WeightMeasurement _weightFromRow(Map<String, dynamic> row) {
     return WeightMeasurement(
       id: row['id'] as String,
       valueKg: _number(row['value']),
+      measuredAt: DateTime.parse(row['measured_at'] as String).toLocal(),
+    );
+  }
+
+  BodyMeasurement _bodyMeasurementFromRow(
+    Map<String, dynamic> row,
+    BodyMeasurementType expectedType,
+  ) {
+    final type = BodyMeasurementType.values
+        .where((value) => value.databaseValue == row['measurement_type'])
+        .firstOrNull;
+    if (type == null || type != expectedType || row['unit'] != 'cm') {
+      throw const FormatException('Geçersiz vücut ölçümü kaydı.');
+    }
+    return BodyMeasurement(
+      id: row['id'] as String,
+      type: type,
+      valueCm: _number(row['value']),
       measuredAt: DateTime.parse(row['measured_at'] as String).toLocal(),
     );
   }

@@ -103,6 +103,121 @@ void main() {
       expect(result, isA<Success<void>>());
       expect(service.lastWeightInput, same(input));
     });
+
+    test(
+      'vucut olcumlerini map eder ve son deger ile degisimi hesaplar',
+      () async {
+        final service = _FakeProgressService(
+          _emptyRawData,
+          bodyMeasurements: [
+            {
+              'id': 'waist-2',
+              'measurement_type': 'waist',
+              'value': 82.5,
+              'unit': 'cm',
+              'measured_at': '2026-08-11T09:00:00Z',
+            },
+            {
+              'id': 'waist-1',
+              'measurement_type': 'waist',
+              'value': 85,
+              'unit': 'cm',
+              'measured_at': '2026-08-06T09:00:00Z',
+            },
+          ],
+        );
+        final repository = SupabaseProgressRepository(
+          service,
+          now: () => DateTime(2026, 8, 11, 18),
+        );
+
+        final result = await repository.loadBodyMeasurements(
+          BodyMeasurementType.waist,
+          ProgressRange.sevenDays,
+        );
+
+        final series = (result as Success<BodyMeasurementSeries>).data;
+        expect(series.measurements.map((item) => item.id), [
+          'waist-1',
+          'waist-2',
+        ]);
+        expect(series.latest?.valueCm, 82.5);
+        expect(series.changeCm, -2.5);
+        expect(service.lastBodyType, BodyMeasurementType.waist);
+        expect(service.lastBodyRangeStart, DateTime(2026, 8, 5));
+        expect(service.lastBodyRangeEnd, DateTime(2026, 8, 11));
+      },
+    );
+
+    test('tek ve bos olcum serilerinde degisim uretmez', () async {
+      final service = _FakeProgressService(
+        _emptyRawData,
+        bodyMeasurements: [
+          {
+            'id': 'arm-1',
+            'measurement_type': 'arm',
+            'value': 36,
+            'unit': 'cm',
+            'measured_at': '2026-08-10T09:00:00Z',
+          },
+        ],
+      );
+      final repository = SupabaseProgressRepository(
+        service,
+        now: () => DateTime(2026, 8, 11, 18),
+      );
+
+      final single = await repository.loadBodyMeasurements(
+        BodyMeasurementType.arm,
+        ProgressRange.thirtyDays,
+      );
+      expect((single as Success<BodyMeasurementSeries>).data.changeCm, isNull);
+      expect(service.lastBodyRangeStart, DateTime(2026, 7, 13));
+      expect(service.lastBodyRangeEnd, DateTime(2026, 8, 11));
+
+      service.bodyMeasurements = [];
+      final empty = await repository.loadBodyMeasurements(
+        BodyMeasurementType.arm,
+        ProgressRange.thirtyDays,
+      );
+      expect((empty as Success<BodyMeasurementSeries>).data.latest, isNull);
+    });
+
+    test('vucut olcumu ekleme girdisini veri kaynagina aktarir', () async {
+      final service = _FakeProgressService(_emptyRawData);
+      final repository = SupabaseProgressRepository(service);
+      final input = AddBodyMeasurementInput(
+        type: BodyMeasurementType.hip,
+        valueCm: 98.25,
+        measuredAt: DateTime(2026, 8, 10, 12),
+      );
+
+      final result = await repository.addBodyMeasurement(input);
+
+      expect(result, isA<Success<void>>());
+      expect(service.lastBodyInput, same(input));
+    });
+
+    test('tum tipler whitelist degeri ve cm payload uretir', () {
+      const expected = ['waist', 'chest', 'arm', 'hip', 'leg'];
+
+      for (var index = 0; index < BodyMeasurementType.values.length; index++) {
+        final type = BodyMeasurementType.values[index];
+        final payload = bodyMeasurementInsertPayload(
+          'user-1',
+          AddBodyMeasurementInput(
+            type: type,
+            valueCm: 42.25,
+            measuredAt: DateTime.utc(2026, 8, 10, 12),
+          ),
+        );
+
+        expect(payload['measurement_type'], expected[index]);
+        expect(payload['unit'], 'cm');
+        expect(payload['value'], 42.25);
+        expect(payload['user_id'], 'user-1');
+      }
+    });
   });
 }
 
@@ -266,12 +381,22 @@ const _emptyRawData = ProgressRawData(
 );
 
 class _FakeProgressService implements ProgressDataSource {
-  _FakeProgressService(this.rawData);
+  _FakeProgressService(this.rawData, {this.bodyMeasurements = const []});
 
   final ProgressRawData rawData;
   DateTime? lastRangeStart;
   DateTime? lastRangeEnd;
   AddWeightInput? lastWeightInput;
+  List<Map<String, dynamic>> bodyMeasurements;
+  BodyMeasurementType? lastBodyType;
+  DateTime? lastBodyRangeStart;
+  DateTime? lastBodyRangeEnd;
+  AddBodyMeasurementInput? lastBodyInput;
+
+  @override
+  Future<void> addBodyMeasurement(AddBodyMeasurementInput input) async {
+    lastBodyInput = input;
+  }
 
   @override
   Future<void> addWeight(AddWeightInput input) async {
@@ -286,5 +411,17 @@ class _FakeProgressService implements ProgressDataSource {
     lastRangeStart = rangeStart;
     lastRangeEnd = rangeEnd;
     return rawData;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> loadBodyMeasurements({
+    required BodyMeasurementType type,
+    required DateTime rangeStart,
+    required DateTime rangeEnd,
+  }) async {
+    lastBodyType = type;
+    lastBodyRangeStart = rangeStart;
+    lastBodyRangeEnd = rangeEnd;
+    return bodyMeasurements;
   }
 }

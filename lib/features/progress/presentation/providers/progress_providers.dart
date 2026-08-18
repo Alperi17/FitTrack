@@ -36,3 +36,22 @@ final progressSummaryProvider = FutureProvider<ProgressSummary>((ref) async {
     Failure<ProgressSummary>(:final error) => throw error,
   };
 });
+
+typedef BodyMeasurementsQuery = ({
+  BodyMeasurementType type,
+  ProgressRange range,
+});
+
+final bodyMeasurementsProvider =
+    FutureProvider.family<BodyMeasurementSeries, BodyMeasurementsQuery>((
+      ref,
+      query,
+    ) async {
+      final result = await ref
+          .watch(progressRepositoryProvider)
+          .loadBodyMeasurements(query.type, query.range);
+      return switch (result) {
+        Success<BodyMeasurementSeries>(:final data) => data,
+        Failure<BodyMeasurementSeries>(:final error) => throw error,
+      };
+    });

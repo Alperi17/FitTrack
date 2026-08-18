@@ -88,6 +88,8 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Çekiş günü'), findsOneWidget);
+    await tester.ensureVisible(find.text('Çekiş günü'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Çekiş günü'));
     await tester.pumpAndSettle();
 
@@ -146,6 +148,11 @@ void main() {
 
 class _EmptyRepository implements ProgressRepository {
   @override
+  Future<Result<void>> addBodyMeasurement(
+    AddBodyMeasurementInput input,
+  ) async => const Success(null);
+
+  @override
   Future<Result<void>> addWeight(AddWeightInput input) async =>
       const Success(null);
 
@@ -174,9 +181,22 @@ class _EmptyRepository implements ProgressRepository {
       ),
     );
   }
+
+  @override
+  Future<Result<BodyMeasurementSeries>> loadBodyMeasurements(
+    BodyMeasurementType type,
+    ProgressRange range,
+  ) async => Success(
+    BodyMeasurementSeries(type: type, range: range, measurements: const []),
+  );
 }
 
 class _DataRepository implements ProgressRepository {
+  @override
+  Future<Result<void>> addBodyMeasurement(
+    AddBodyMeasurementInput input,
+  ) async => const Success(null);
+
   @override
   Future<Result<void>> addWeight(AddWeightInput input) async =>
       const Success(null);
@@ -277,4 +297,29 @@ class _DataRepository implements ProgressRepository {
       ),
     );
   }
+
+  @override
+  Future<Result<BodyMeasurementSeries>> loadBodyMeasurements(
+    BodyMeasurementType type,
+    ProgressRange range,
+  ) async => Success(
+    BodyMeasurementSeries(
+      type: type,
+      range: range,
+      measurements: [
+        BodyMeasurement(
+          id: 'body-1',
+          type: type,
+          valueCm: 85,
+          measuredAt: DateTime(2026, 8, 5),
+        ),
+        BodyMeasurement(
+          id: 'body-2',
+          type: type,
+          valueCm: 82.5,
+          measuredAt: DateTime(2026, 8, 11),
+        ),
+      ],
+    ),
+  );
 }

@@ -18,10 +18,28 @@ class ProgressController extends AsyncNotifier<void> {
     };
   }
 
+  Future<bool> addBodyMeasurement(AddBodyMeasurementInput input) async {
+    if (state.isLoading) return false;
+    state = const AsyncLoading();
+    final result = await ref
+        .read(progressRepositoryProvider)
+        .addBodyMeasurement(input);
+    return switch (result) {
+      Success<void>() => _bodyMeasurementAdded(),
+      Failure<void>(:final error) => _fail(error),
+    };
+  }
+
   bool _weightAdded() {
     state = const AsyncData(null);
     ref.invalidate(progressSummaryProvider);
     ref.invalidate(dashboardSummaryProvider);
+    return true;
+  }
+
+  bool _bodyMeasurementAdded() {
+    state = const AsyncData(null);
+    ref.invalidate(bodyMeasurementsProvider);
     return true;
   }
 

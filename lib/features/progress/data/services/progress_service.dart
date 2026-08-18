@@ -26,6 +26,14 @@ abstract interface class ProgressDataSource {
   });
 
   Future<void> addWeight(AddWeightInput input);
+
+  Future<List<Map<String, dynamic>>> loadBodyMeasurements({
+    required BodyMeasurementType type,
+    required DateTime rangeStart,
+    required DateTime rangeEnd,
+  });
+
+  Future<void> addBodyMeasurement(AddBodyMeasurementInput input);
 }
 
 class ProgressService implements ProgressDataSource {
@@ -137,6 +145,33 @@ class ProgressService implements ProgressDataSource {
     });
   }
 
+  @override
+  Future<List<Map<String, dynamic>>> loadBodyMeasurements({
+    required BodyMeasurementType type,
+    required DateTime rangeStart,
+    required DateTime rangeEnd,
+  }) async {
+    final user = _requireUser();
+    final rangeEndExclusive = rangeEnd.add(const Duration(days: 1));
+    return _client
+        .from('body_measurements')
+        .select('id, measurement_type, value, unit, measured_at')
+        .eq('user_id', user.id)
+        .eq('measurement_type', type.databaseValue)
+        .eq('unit', 'cm')
+        .gte('measured_at', rangeStart.toUtc().toIso8601String())
+        .lt('measured_at', rangeEndExclusive.toUtc().toIso8601String())
+        .order('measured_at');
+  }
+
+  @override
+  Future<void> addBodyMeasurement(AddBodyMeasurementInput input) async {
+    final user = _requireUser();
+    await _client
+        .from('body_measurements')
+        .insert(bodyMeasurementInsertPayload(user.id, input));
+  }
+
   User _requireUser() {
     final user = _client.auth.currentUser;
     if (user == null) throw const AuthException('Oturum bulunamadı.');
@@ -148,4 +183,17 @@ class ProgressService implements ProgressDataSource {
     final day = value.day.toString().padLeft(2, '0');
     return '${value.year}-$month-$day';
   }
+}
+
+Map<String, dynamic> bodyMeasurementInsertPayload(
+  String userId,
+  AddBodyMeasurementInput input,
+) {
+  return {
+    'user_id': userId,
+    'measurement_type': input.type.databaseValue,
+    'value': input.valueCm,
+    'unit': 'cm',
+    'measured_at': input.measuredAt.toUtc().toIso8601String(),
+  };
 }

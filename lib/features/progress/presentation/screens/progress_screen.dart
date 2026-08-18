@@ -5,6 +5,7 @@ import 'package:fittrack/features/progress/domain/models/progress_models.dart';
 import 'package:fittrack/features/progress/presentation/controllers/progress_controller.dart';
 import 'package:fittrack/features/progress/presentation/providers/progress_providers.dart';
 import 'package:fittrack/features/progress/presentation/widgets/progress_history_sections.dart';
+import 'package:fittrack/features/progress/presentation/widgets/body_measurements_section.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -92,6 +93,8 @@ class ProgressScreen extends ConsumerWidget {
                     summary: data,
                     onAddWeight: () => _openAddWeight(context),
                   ),
+                  const SizedBox(height: 22),
+                  const BodyMeasurementsSection(),
                   const SizedBox(height: 22),
                   WorkoutHistorySection(workouts: data.workoutHistory),
                   const SizedBox(height: 22),

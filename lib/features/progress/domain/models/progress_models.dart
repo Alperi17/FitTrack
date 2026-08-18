@@ -7,6 +7,73 @@ enum ProgressRange {
   final int days;
 }
 
+enum BodyMeasurementType { waist, chest, arm, hip, leg }
+
+const bodyMeasurementTypeLabels = <BodyMeasurementType, String>{
+  BodyMeasurementType.waist: 'Bel',
+  BodyMeasurementType.chest: 'Göğüs',
+  BodyMeasurementType.arm: 'Kol',
+  BodyMeasurementType.hip: 'Kalça',
+  BodyMeasurementType.leg: 'Bacak',
+};
+
+const bodyMeasurementTypeValues = <BodyMeasurementType, String>{
+  BodyMeasurementType.waist: 'waist',
+  BodyMeasurementType.chest: 'chest',
+  BodyMeasurementType.arm: 'arm',
+  BodyMeasurementType.hip: 'hip',
+  BodyMeasurementType.leg: 'leg',
+};
+
+extension BodyMeasurementTypeLabel on BodyMeasurementType {
+  String get label => bodyMeasurementTypeLabels[this]!;
+  String get databaseValue => bodyMeasurementTypeValues[this]!;
+}
+
+class BodyMeasurement {
+  const BodyMeasurement({
+    required this.id,
+    required this.type,
+    required this.valueCm,
+    required this.measuredAt,
+  });
+
+  final String id;
+  final BodyMeasurementType type;
+  final double valueCm;
+  final DateTime measuredAt;
+}
+
+class BodyMeasurementSeries {
+  const BodyMeasurementSeries({
+    required this.type,
+    required this.range,
+    required this.measurements,
+  });
+
+  final BodyMeasurementType type;
+  final ProgressRange range;
+  final List<BodyMeasurement> measurements;
+
+  BodyMeasurement? get latest => measurements.lastOrNull;
+
+  double? get changeCm => measurements.length < 2
+      ? null
+      : measurements.last.valueCm - measurements.first.valueCm;
+}
+
+class AddBodyMeasurementInput {
+  const AddBodyMeasurementInput({
+    required this.type,
+    required this.valueCm,
+    required this.measuredAt,
+  });
+
+  final BodyMeasurementType type;
+  final double valueCm;
+  final DateTime measuredAt;
+}
+
 class WeightMeasurement {
   const WeightMeasurement({
     required this.id,

@@ -5,4 +5,11 @@ abstract interface class ProgressRepository {
   Future<Result<ProgressSummary>> loadProgress(ProgressRange range);
 
   Future<Result<void>> addWeight(AddWeightInput input);
+
+  Future<Result<BodyMeasurementSeries>> loadBodyMeasurements(
+    BodyMeasurementType type,
+    ProgressRange range,
+  );
+
+  Future<Result<void>> addBodyMeasurement(AddBodyMeasurementInput input);
 }
