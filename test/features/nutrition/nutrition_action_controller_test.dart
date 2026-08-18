@@ -6,6 +6,8 @@ import 'package:fittrack/features/nutrition/domain/models/nutrition_models.dart'
 import 'package:fittrack/features/nutrition/domain/repositories/nutrition_repository.dart';
 import 'package:fittrack/features/nutrition/presentation/controllers/nutrition_action_controller.dart';
 import 'package:fittrack/features/nutrition/presentation/providers/nutrition_providers.dart';
+import 'package:fittrack/features/progress/domain/models/progress_models.dart';
+import 'package:fittrack/features/progress/presentation/providers/progress_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,10 +17,15 @@ void main() {
     () async {
       final nutritionRepository = _FakeRepository();
       final dashboardRepository = _FakeDashboardRepository();
+      var progressLoads = 0;
       final container = ProviderContainer(
         overrides: [
           nutritionRepositoryProvider.overrideWithValue(nutritionRepository),
           dashboardRepositoryProvider.overrideWithValue(dashboardRepository),
+          progressSummaryProvider.overrideWith((ref) async {
+            progressLoads++;
+            return _progress;
+          }),
         ],
       );
       addTearDown(container.dispose);
@@ -32,10 +39,17 @@ void main() {
         (previous, next) {},
         fireImmediately: true,
       );
+      final progressSubscription = container.listen(
+        progressSummaryProvider,
+        (previous, next) {},
+        fireImmediately: true,
+      );
       addTearDown(nutritionSubscription.close);
       addTearDown(dashboardSubscription.close);
+      addTearDown(progressSubscription.close);
       await container.read(nutritionDayProvider.future);
       await container.read(dashboardSummaryProvider.future);
+      await container.read(progressSummaryProvider.future);
       await container.read(nutritionActionControllerProvider.future);
 
       final controller = container.read(
@@ -47,9 +61,11 @@ void main() {
       await container.pump();
       await container.read(nutritionDayProvider.future);
       await container.read(dashboardSummaryProvider.future);
+      await container.read(progressSummaryProvider.future);
 
       expect(nutritionRepository.dayLoads, 2);
       expect(dashboardRepository.loads, 2);
+      expect(progressLoads, 2);
     },
   );
 }
@@ -100,6 +116,27 @@ const _dashboard = DashboardSummary(
   currentWeightKg: null,
   targetWeightKg: null,
   completedWorkoutsThisWeek: 0,
+);
+
+const _progress = ProgressSummary(
+  range: ProgressRange.sevenDays,
+  currentWeightKg: null,
+  targetWeightKg: null,
+  weightChangeKg: null,
+  remainingWeightKg: null,
+  completedWorkoutsThisWeek: 0,
+  totalCompletedWorkouts: 0,
+  personalRecordCount: 0,
+  dailyCalorieTarget: null,
+  proteinTargetG: null,
+  carbohydrateTargetG: null,
+  fatTargetG: null,
+  averageCalories: null,
+  nutritionLoggedDayCount: 0,
+  weightHistory: [],
+  workoutHistory: [],
+  personalRecords: [],
+  nutritionHistory: [],
 );
 
 class _FakeRepository implements NutritionRepository {

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:fittrack/core/data/repository_base.dart';
 import 'package:fittrack/core/data/result.dart';
 import 'package:fittrack/features/programs/data/services/program_service.dart';
+import 'package:fittrack/features/programs/domain/models/program_exercise_input.dart';
 import 'package:fittrack/features/programs/domain/models/training_program.dart';
 import 'package:fittrack/features/programs/domain/repositories/program_repository.dart';
 
@@ -48,6 +49,38 @@ class SupabaseProgramRepository extends RepositoryBase
   @override
   Future<Result<String>> joinProgram(String templateId) {
     return guard(() => _service.joinProgram(templateId));
+  }
+
+  @override
+  Future<Result<void>> addExercise(
+    String programDayId,
+    ProgramExerciseInput input,
+  ) {
+    return guard(() async {
+      _validate(input);
+      await _service.addExercise(programDayId, input.toPayload());
+    });
+  }
+
+  @override
+  Future<Result<void>> updateExercise(
+    String programExerciseId,
+    ProgramExerciseInput input,
+  ) {
+    return guard(() async {
+      _validate(input);
+      await _service.updateExercise(programExerciseId, input.toPayload());
+    });
+  }
+
+  @override
+  Future<Result<void>> deleteExercise(String programExerciseId) {
+    return guard(() => _service.deleteExercise(programExerciseId));
+  }
+
+  static void _validate(ProgramExerciseInput input) {
+    final validationError = input.validate();
+    if (validationError != null) throw FormatException(validationError);
   }
 
   static TrainingProgram _mapTemplate(

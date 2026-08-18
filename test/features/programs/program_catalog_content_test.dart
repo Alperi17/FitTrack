@@ -1,6 +1,7 @@
 import 'package:fittrack/app/theme/app_theme.dart';
 import 'package:fittrack/core/data/result.dart';
 import 'package:fittrack/features/programs/domain/models/training_program.dart';
+import 'package:fittrack/features/programs/domain/models/program_exercise_input.dart';
 import 'package:fittrack/features/programs/domain/repositories/program_repository.dart';
 import 'package:fittrack/features/programs/presentation/providers/program_providers.dart';
 import 'package:fittrack/features/programs/presentation/screens/program_detail_screen.dart';
@@ -145,6 +146,17 @@ class _Repository implements ProgramRepository {
   const _Repository(this.catalog);
 
   final Result<List<TrainingProgram>> catalog;
+
+  @override
+  Future<Result<void>> addExercise(String dayId, ProgramExerciseInput input) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<void>> updateExercise(String id, ProgramExerciseInput input) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<void>> deleteExercise(String id) => throw UnimplementedError();
 
   @override
   Future<Result<String>> joinProgram(String templateId) async =>

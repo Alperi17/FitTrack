@@ -2,6 +2,7 @@ import 'package:fittrack/core/data/result.dart';
 import 'package:fittrack/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:fittrack/features/nutrition/domain/models/nutrition_models.dart';
 import 'package:fittrack/features/nutrition/presentation/providers/nutrition_providers.dart';
+import 'package:fittrack/features/progress/presentation/providers/progress_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class NutritionActionController extends AsyncNotifier<void> {
@@ -88,6 +89,7 @@ class NutritionActionController extends AsyncNotifier<void> {
     state = const AsyncData(null);
     ref.invalidate(nutritionDayProvider);
     ref.invalidate(dashboardSummaryProvider);
+    ref.invalidate(progressSummaryProvider);
     return true;
   }
 

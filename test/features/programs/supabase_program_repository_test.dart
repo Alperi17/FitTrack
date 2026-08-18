@@ -1,6 +1,7 @@
 import 'package:fittrack/core/data/result.dart';
 import 'package:fittrack/features/programs/data/repositories/supabase_program_repository.dart';
 import 'package:fittrack/features/programs/data/services/program_service.dart';
+import 'package:fittrack/features/programs/domain/models/program_exercise_input.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -58,6 +59,100 @@ void main() {
     expect(program.description, 'Başlangıç programı');
     expect(program.equipment, ['Koşu Bandı']);
   });
+
+  test('strength egzersizini dogru payload ile sona ekler', () async {
+    final service = _FakeProgramDataSource(
+      catalog: const ProgramCatalogRawData(templates: [], userTargets: null),
+    );
+    final repository = SupabaseProgramRepository(service);
+
+    final result = await repository.addExercise(
+      'day-id',
+      const ProgramExerciseInput(
+        exerciseId: 'bench-id',
+        exerciseType: 'strength',
+        targetSets: 4,
+        targetRepsMin: 6,
+        targetRepsMax: 8,
+        targetDurationSeconds: 30,
+        targetDistanceKm: 1,
+        restSeconds: 120,
+      ),
+    );
+
+    expect(result, isA<Success<void>>());
+    expect(service.addedDayId, 'day-id');
+    expect(service.addedPayload, {
+      'exercise_id': 'bench-id',
+      'target_sets': 4,
+      'target_reps_min': 6,
+      'target_reps_max': 8,
+      'target_duration_seconds': null,
+      'target_distance_km': null,
+      'rest_seconds': 120,
+    });
+  });
+
+  test('cardio hedeflerini update payloadina esler', () async {
+    final service = _FakeProgramDataSource(
+      catalog: const ProgramCatalogRawData(templates: [], userTargets: null),
+    );
+    final repository = SupabaseProgramRepository(service);
+
+    final result = await repository.updateExercise(
+      'program-exercise-id',
+      const ProgramExerciseInput(
+        exerciseId: 'run-id',
+        exerciseType: 'cardio',
+        targetSets: 1,
+        targetRepsMin: 10,
+        targetRepsMax: 12,
+        targetDurationSeconds: 900,
+        targetDistanceKm: 3.5,
+        restSeconds: 30,
+      ),
+    );
+
+    expect(result, isA<Success<void>>());
+    expect(service.updatedExerciseId, 'program-exercise-id');
+    expect(service.updatedPayload?['target_reps_min'], isNull);
+    expect(service.updatedPayload?['target_duration_seconds'], 900);
+    expect(service.updatedPayload?['target_distance_km'], 3.5);
+  });
+
+  test('gecersiz input data sourcea gonderilmez', () async {
+    final service = _FakeProgramDataSource(
+      catalog: const ProgramCatalogRawData(templates: [], userTargets: null),
+    );
+    final repository = SupabaseProgramRepository(service);
+
+    final result = await repository.addExercise(
+      'day-id',
+      const ProgramExerciseInput(
+        exerciseId: 'bench-id',
+        exerciseType: 'strength',
+        targetSets: 0,
+        targetRepsMin: 12,
+        targetRepsMax: 8,
+        restSeconds: 60,
+      ),
+    );
+
+    expect(result, isA<Failure<void>>());
+    expect(service.addedPayload, isNull);
+  });
+
+  test('egzersiz silme islemini data sourcea tasir', () async {
+    final service = _FakeProgramDataSource(
+      catalog: const ProgramCatalogRawData(templates: [], userTargets: null),
+    );
+    final repository = SupabaseProgramRepository(service);
+
+    final result = await repository.deleteExercise('program-exercise-id');
+
+    expect(result, isA<Success<void>>());
+    expect(service.deletedExerciseId, 'program-exercise-id');
+  });
 }
 
 Map<String, dynamic> _templateRaw() {
@@ -104,6 +199,28 @@ class _FakeProgramDataSource implements ProgramDataSource {
 
   final ProgramCatalogRawData catalog;
   String? joinedTemplateId;
+  String? addedDayId;
+  Map<String, dynamic>? addedPayload;
+  String? updatedExerciseId;
+  Map<String, dynamic>? updatedPayload;
+  String? deletedExerciseId;
+
+  @override
+  Future<void> addExercise(String dayId, Map<String, dynamic> payload) async {
+    addedDayId = dayId;
+    addedPayload = payload;
+  }
+
+  @override
+  Future<void> updateExercise(String id, Map<String, dynamic> payload) async {
+    updatedExerciseId = id;
+    updatedPayload = payload;
+  }
+
+  @override
+  Future<void> deleteExercise(String id) async {
+    deletedExerciseId = id;
+  }
 
   @override
   Future<String> joinProgram(String templateId) async {

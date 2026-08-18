@@ -20,6 +20,17 @@ void main() {
 
 class _DataSource implements ProgramDataSource {
   @override
+  Future<void> addExercise(String dayId, Map<String, dynamic> payload) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> updateExercise(String id, Map<String, dynamic> payload) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> deleteExercise(String id) => throw UnimplementedError();
+
+  @override
   Future<String> joinProgram(String templateId) async => 'user-program';
 
   @override

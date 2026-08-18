@@ -56,6 +56,8 @@ void main() {
         350,
         scrollable: find.byType(Scrollable).last,
       );
+      await tester.ensureVisible(find.text('Gün 3 - Bacak'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Gün 3 - Bacak'));
       await tester.pumpAndSettle();
 

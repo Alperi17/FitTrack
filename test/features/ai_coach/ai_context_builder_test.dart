@@ -7,6 +7,7 @@ import 'package:fittrack/features/ai_coach/domain/models/ai_coach_context.dart';
 import 'package:fittrack/features/nutrition/domain/models/nutrition_models.dart';
 import 'package:fittrack/features/nutrition/domain/repositories/nutrition_repository.dart';
 import 'package:fittrack/features/programs/domain/models/training_program.dart';
+import 'package:fittrack/features/programs/domain/models/program_exercise_input.dart';
 import 'package:fittrack/features/programs/domain/repositories/program_repository.dart';
 import 'package:fittrack/features/progress/domain/models/progress_models.dart';
 import 'package:fittrack/features/progress/domain/repositories/progress_repository.dart';
@@ -530,6 +531,17 @@ class _ProgramRepository implements ProgramRepository {
 
   final TrainingProgram? program;
   int loads = 0;
+
+  @override
+  Future<Result<void>> addExercise(String dayId, ProgramExerciseInput input) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<void>> updateExercise(String id, ProgramExerciseInput input) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<void>> deleteExercise(String id) => throw UnimplementedError();
 
   @override
   Future<Result<TrainingProgram?>> loadActiveProgram() async {

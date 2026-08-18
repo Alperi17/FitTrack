@@ -18,6 +18,15 @@ abstract interface class ProgramDataSource {
   Future<Map<String, dynamic>?> loadActiveProgram();
 
   Future<String> joinProgram(String templateId);
+
+  Future<void> addExercise(String programDayId, Map<String, dynamic> payload);
+
+  Future<void> updateExercise(
+    String programExerciseId,
+    Map<String, dynamic> payload,
+  );
+
+  Future<void> deleteExercise(String programExerciseId);
 }
 
 class ProgramService implements ProgramDataSource {
@@ -143,6 +152,53 @@ class ProgramService implements ProgramDataSource {
       params: {'p_template_id': templateId},
     );
     return response;
+  }
+
+  @override
+  Future<void> addExercise(
+    String programDayId,
+    Map<String, dynamic> payload,
+  ) async {
+    _requireUser();
+    final lastExercise = await _client
+        .from('user_program_exercises')
+        .select('sort_order')
+        .eq('user_program_day_id', programDayId)
+        .order('sort_order', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    final lastSortOrder = (lastExercise?['sort_order'] as num?)?.toInt() ?? 0;
+
+    await _client.from('user_program_exercises').insert({
+      'user_program_day_id': programDayId,
+      ...payload,
+      'sort_order': lastSortOrder + 1,
+    });
+  }
+
+  @override
+  Future<void> updateExercise(
+    String programExerciseId,
+    Map<String, dynamic> payload,
+  ) async {
+    _requireUser();
+    await _client
+        .from('user_program_exercises')
+        .update(payload)
+        .eq('id', programExerciseId)
+        .select('id')
+        .single();
+  }
+
+  @override
+  Future<void> deleteExercise(String programExerciseId) async {
+    _requireUser();
+    await _client
+        .from('user_program_exercises')
+        .delete()
+        .eq('id', programExerciseId)
+        .select('id')
+        .single();
   }
 
   User _requireUser() {

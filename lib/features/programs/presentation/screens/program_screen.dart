@@ -2,6 +2,7 @@ import 'package:fittrack/app/router/app_router.dart';
 import 'package:fittrack/core/widgets/app_error_view.dart';
 import 'package:fittrack/features/programs/domain/models/training_program.dart';
 import 'package:fittrack/features/programs/presentation/providers/program_providers.dart';
+import 'package:fittrack/features/programs/presentation/screens/program_day_editor_screen.dart';
 import 'package:fittrack/features/programs/presentation/screens/program_detail_screen.dart';
 import 'package:fittrack/features/programs/presentation/widgets/program_catalog_content.dart';
 import 'package:fittrack/features/workouts/domain/models/workout_session.dart';
@@ -253,6 +254,28 @@ class _ActiveProgramContentState extends State<_ActiveProgramContent> {
         const SizedBox(height: 10),
         _TodayWorkout(day: today, activeWorkout: activeWorkout),
         const SizedBox(height: 22),
+        if (activeWorkout != null) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.secondaryContainer,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.lock_outline),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Aktif antrenman sırasında program düzenlenemez.',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         Text(
           'Haftalık plan',
           style: Theme.of(
@@ -270,6 +293,14 @@ class _ActiveProgramContentState extends State<_ActiveProgramContent> {
               onTap: () => setState(() {
                 _expandedDayId = _expandedDayId == day.id ? null : day.id;
               }),
+              onEdit: activeWorkout == null
+                  ? () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (context) =>
+                            ProgramDayEditorScreen(dayId: day.id),
+                      ),
+                    )
+                  : null,
             ),
           ),
         ),
@@ -410,12 +441,14 @@ class _ScheduleDay extends StatelessWidget {
     required this.isExpanded,
     required this.isTomorrow,
     required this.onTap,
+    required this.onEdit,
   });
 
   final ProgramDay day;
   final bool isExpanded;
   final bool isTomorrow;
   final VoidCallback onTap;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -496,7 +529,10 @@ class _ScheduleDay extends StatelessWidget {
                 curve: Curves.easeOut,
                 alignment: Alignment.topCenter,
                 child: isExpanded
-                    ? _ScheduleExerciseList(exercises: day.exercises)
+                    ? _ScheduleExerciseList(
+                        exercises: day.exercises,
+                        onEdit: onEdit,
+                      )
                     : const SizedBox.shrink(),
               ),
             ],
@@ -508,9 +544,10 @@ class _ScheduleDay extends StatelessWidget {
 }
 
 class _ScheduleExerciseList extends StatelessWidget {
-  const _ScheduleExerciseList({required this.exercises});
+  const _ScheduleExerciseList({required this.exercises, required this.onEdit});
 
   final List<ProgramExercise> exercises;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -554,6 +591,15 @@ class _ScheduleExerciseList extends StatelessWidget {
               ],
             ),
           ),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            key: const ValueKey('edit-program-day'),
+            onPressed: onEdit,
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('Günü düzenle'),
+          ),
+        ),
       ],
     );
   }
