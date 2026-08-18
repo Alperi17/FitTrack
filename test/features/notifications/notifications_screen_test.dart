@@ -186,6 +186,7 @@ const _dashboard = DashboardSummary(
   consumedFat: 20,
   waterTargetMl: 3000,
   consumedWaterMl: 1000,
+  todayWorkoutProgramDayId: null,
   todayWorkoutTitle: null,
   todayWorkoutExerciseCount: 0,
   currentWeightKg: 82,

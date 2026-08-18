@@ -11,6 +11,7 @@ class DashboardSummary {
     required this.consumedFat,
     required this.waterTargetMl,
     required this.consumedWaterMl,
+    required this.todayWorkoutProgramDayId,
     required this.todayWorkoutTitle,
     required this.todayWorkoutExerciseCount,
     required this.currentWeightKg,
@@ -29,6 +30,7 @@ class DashboardSummary {
   final double consumedFat;
   final int waterTargetMl;
   final int consumedWaterMl;
+  final String? todayWorkoutProgramDayId;
   final String? todayWorkoutTitle;
   final int todayWorkoutExerciseCount;
   final double? currentWeightKg;

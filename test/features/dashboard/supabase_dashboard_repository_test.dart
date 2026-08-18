@@ -16,15 +16,35 @@ void main() {
     expect(summary.consumedProtein, 32);
     expect(summary.consumedCarbohydrate, 58);
     expect(summary.consumedFat, 16);
+    expect(summary.todayWorkoutProgramDayId, 'day-1');
+    expect(summary.todayWorkoutTitle, 'Bacak günü');
+  });
+
+  test('dinlenme gununde program day alanlarini null map eder', () async {
+    final repository = SupabaseDashboardRepository(
+      _FakeDashboardService(todayProgramDay: null),
+    );
+
+    final result = await repository.loadDashboard();
+    final summary = (result as Success<DashboardSummary>).data;
+
+    expect(summary.todayWorkoutProgramDayId, isNull);
+    expect(summary.todayWorkoutTitle, isNull);
   });
 }
 
 class _FakeDashboardService implements DashboardService {
+  _FakeDashboardService({
+    this.todayProgramDay = const {'id': 'day-1', 'title': 'Bacak günü'},
+  });
+
+  final Map<String, dynamic>? todayProgramDay;
+
   @override
   Future<DashboardRawData> loadDashboard() async {
-    return const DashboardRawData(
-      profile: {'display_name': 'QA'},
-      targets: {
+    return DashboardRawData(
+      profile: const {'display_name': 'QA'},
+      targets: const {
         'daily_calorie_target': 2200,
         'protein_target_g': 150,
         'carbohydrate_target_g': 230,
@@ -32,7 +52,7 @@ class _FakeDashboardService implements DashboardService {
         'water_target_ml': 2500,
         'target_weight_kg': 75,
       },
-      foodEntries: [
+      foodEntries: const [
         {
           'calories_snapshot': 190,
           'protein_g_snapshot': 6.5,
@@ -46,8 +66,8 @@ class _FakeDashboardService implements DashboardService {
           'fat_g_snapshot': 12.5,
         },
       ],
-      waterEntries: [],
-      todayProgramDay: null,
+      waterEntries: const [],
+      todayProgramDay: todayProgramDay,
       todayExerciseCount: 0,
       latestWeight: null,
       completedWorkoutsThisWeek: 0,

@@ -31,6 +31,7 @@ class SupabaseDashboardRepository extends RepositoryBase
           0,
           (total, entry) => total + _integer(entry['amount_ml']),
         ),
+        todayWorkoutProgramDayId: raw.todayProgramDay?['id'] as String?,
         todayWorkoutTitle: raw.todayProgramDay?['title'] as String?,
         todayWorkoutExerciseCount: raw.todayExerciseCount,
         currentWeightKg: _nullableNumber(raw.latestWeight?['value']),

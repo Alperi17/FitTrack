@@ -152,6 +152,7 @@ const _dashboard = DashboardSummary(
   consumedFat: 0,
   waterTargetMl: 0,
   consumedWaterMl: 0,
+  todayWorkoutProgramDayId: null,
   todayWorkoutTitle: null,
   todayWorkoutExerciseCount: 0,
   currentWeightKg: null,

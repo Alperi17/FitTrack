@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:fittrack/app/router/app_router.dart';
 import 'package:fittrack/core/widgets/app_error_view.dart';
 import 'package:fittrack/features/ai_coach/presentation/screens/ai_coach_screen.dart';
 import 'package:fittrack/features/dashboard/domain/models/dashboard_summary.dart';
@@ -7,8 +8,11 @@ import 'package:fittrack/features/dashboard/presentation/controllers/water_contr
 import 'package:fittrack/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:fittrack/features/exercises/presentation/screens/exercise_catalog_screen.dart';
 import 'package:fittrack/features/notifications/presentation/screens/notifications_screen.dart';
+import 'package:fittrack/features/workouts/presentation/controllers/workout_controller.dart';
+import 'package:fittrack/features/workouts/presentation/providers/workout_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -20,6 +24,15 @@ class DashboardScreen extends ConsumerWidget {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text('Su kaydı eklenemedi.')));
+      }
+    });
+    ref.listen(workoutControllerProvider, (previous, next) {
+      if (next.hasError && !next.isLoading) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Antrenman başlatılamadı. Tekrar dene.'),
+          ),
+        );
       }
     });
     final summary = ref.watch(dashboardSummaryProvider);
@@ -341,23 +354,108 @@ class _WaterOverview extends ConsumerWidget {
   }
 }
 
-class _WorkoutOverview extends StatelessWidget {
+class _WorkoutOverview extends ConsumerWidget {
   const _WorkoutOverview({required this.data});
 
   final DashboardSummary data;
 
   @override
-  Widget build(BuildContext context) {
-    final hasWorkout = data.todayWorkoutTitle != null;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activeWorkout = ref.watch(activeWorkoutProvider);
+    final action = ref.watch(workoutControllerProvider);
+    return activeWorkout.when(
+      loading: () => _tile(
+        title: data.todayWorkoutTitle ?? 'Bugünkü antrenman',
+        subtitle: 'Aktif antrenman kontrol ediliyor.',
+        trailing: const SizedBox.square(
+          dimension: 22,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      ),
+      error: (error, stackTrace) => _tile(
+        title: data.todayWorkoutTitle ?? 'Bugünkü antrenman',
+        subtitle: 'Aktif antrenman durumu yüklenemedi.',
+        trailing: IconButton(
+          key: const Key('retry-active-workout'),
+          tooltip: 'Tekrar dene',
+          onPressed: () => ref.invalidate(activeWorkoutProvider),
+          icon: const Icon(Icons.refresh),
+        ),
+      ),
+      data: (workout) {
+        if (workout != null) {
+          return _tile(
+            title: workout.dayName,
+            subtitle:
+                '${workout.completedSetCount}/${workout.totalSetCount} set tamamlandı',
+            trailing: const Icon(Icons.play_circle_outline),
+            action: FilledButton.icon(
+              key: const Key('resume-workout'),
+              onPressed: action.isLoading
+                  ? null
+                  : () => context.push(AppRoutes.workout(workout.id)),
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Antrenmana devam et'),
+            ),
+          );
+        }
+        final programDayId = data.todayWorkoutProgramDayId;
+        if (programDayId != null) {
+          return _tile(
+            title: data.todayWorkoutTitle ?? 'Bugünkü antrenman',
+            subtitle: '${data.todayWorkoutExerciseCount} egzersiz planlandı',
+            trailing: const Icon(Icons.fitness_center),
+            action: FilledButton.icon(
+              key: const Key('start-workout'),
+              onPressed: action.isLoading
+                  ? null
+                  : () => _startWorkout(context, ref, programDayId),
+              icon: action.isLoading
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.play_arrow),
+              label: const Text('Antrenmanı başlat'),
+            ),
+          );
+        }
+        return _tile(
+          title: 'Bugün dinlenme günü',
+          subtitle: 'Programında bugüne atanmış antrenman yok.',
+          trailing: const Icon(Icons.self_improvement),
+        );
+      },
+    );
+  }
+
+  Widget _tile({
+    required String title,
+    required String subtitle,
+    required Widget trailing,
+    Widget? action,
+  }) {
     return _DashboardTile(
       icon: Icons.fitness_center,
       iconColor: const Color(0xFFE05A33),
-      title: hasWorkout ? data.todayWorkoutTitle! : 'Bugün dinlenme günü',
-      subtitle: hasWorkout
-          ? '${data.todayWorkoutExerciseCount} egzersiz planlandı'
-          : 'Programında bugüne atanmış antrenman yok.',
-      trailing: Icon(hasWorkout ? Icons.chevron_right : Icons.self_improvement),
+      title: title,
+      subtitle: subtitle,
+      trailing: trailing,
+      action: action,
     );
+  }
+
+  Future<void> _startWorkout(
+    BuildContext context,
+    WidgetRef ref,
+    String programDayId,
+  ) async {
+    final sessionId = await ref
+        .read(workoutControllerProvider.notifier)
+        .startWorkout(programDayId);
+    if (sessionId != null && context.mounted) {
+      context.push(AppRoutes.workout(sessionId));
+    }
   }
 }
 
@@ -465,6 +563,7 @@ class _DashboardTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.trailing,
+    this.action,
     this.progress,
     this.progressColor,
   });
@@ -474,6 +573,7 @@ class _DashboardTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final Widget trailing;
+  final Widget? action;
   final double? progress;
   final Color? progressColor;
 
@@ -521,6 +621,10 @@ class _DashboardTile extends StatelessWidget {
               trailing,
             ],
           ),
+          if (action != null) ...[
+            const SizedBox(height: 14),
+            SizedBox(width: double.infinity, child: action),
+          ],
           if (progress != null) ...[
             const SizedBox(height: 14),
             ClipRRect(
