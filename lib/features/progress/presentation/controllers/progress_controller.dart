@@ -1,5 +1,6 @@
 import 'package:fittrack/core/data/result.dart';
 import 'package:fittrack/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:fittrack/features/gamification/presentation/providers/gamification_providers.dart';
 import 'package:fittrack/features/progress/domain/models/progress_models.dart';
 import 'package:fittrack/features/progress/presentation/providers/progress_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,6 +41,7 @@ class ProgressController extends AsyncNotifier<void> {
   bool _bodyMeasurementAdded() {
     state = const AsyncData(null);
     ref.invalidate(bodyMeasurementsProvider);
+    ref.invalidate(gamificationSummaryProvider);
     return true;
   }
 

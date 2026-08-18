@@ -1,7 +1,10 @@
 import 'package:fittrack/core/data/result.dart';
+import 'package:fittrack/core/error/app_exception.dart';
 import 'package:fittrack/features/dashboard/domain/models/dashboard_summary.dart';
 import 'package:fittrack/features/dashboard/domain/repositories/dashboard_repository.dart';
 import 'package:fittrack/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:fittrack/features/gamification/domain/models/gamification_models.dart';
+import 'package:fittrack/features/gamification/presentation/providers/gamification_providers.dart';
 import 'package:fittrack/features/nutrition/domain/models/nutrition_models.dart';
 import 'package:fittrack/features/nutrition/domain/repositories/nutrition_repository.dart';
 import 'package:fittrack/features/nutrition/presentation/controllers/nutrition_action_controller.dart';
@@ -18,6 +21,7 @@ void main() {
       final nutritionRepository = _FakeRepository();
       final dashboardRepository = _FakeDashboardRepository();
       var progressLoads = 0;
+      var gamificationLoads = 0;
       final container = ProviderContainer(
         overrides: [
           nutritionRepositoryProvider.overrideWithValue(nutritionRepository),
@@ -25,6 +29,10 @@ void main() {
           progressSummaryProvider.overrideWith((ref) async {
             progressLoads++;
             return _progress;
+          }),
+          gamificationSummaryProvider.overrideWith((ref) async {
+            gamificationLoads++;
+            return _gamification;
           }),
         ],
       );
@@ -44,12 +52,19 @@ void main() {
         (previous, next) {},
         fireImmediately: true,
       );
+      final gamificationSubscription = container.listen(
+        gamificationSummaryProvider,
+        (previous, next) {},
+        fireImmediately: true,
+      );
       addTearDown(nutritionSubscription.close);
       addTearDown(dashboardSubscription.close);
       addTearDown(progressSubscription.close);
+      addTearDown(gamificationSubscription.close);
       await container.read(nutritionDayProvider.future);
       await container.read(dashboardSummaryProvider.future);
       await container.read(progressSummaryProvider.future);
+      await container.read(gamificationSummaryProvider.future);
       await container.read(nutritionActionControllerProvider.future);
 
       final controller = container.read(
@@ -62,12 +77,78 @@ void main() {
       await container.read(nutritionDayProvider.future);
       await container.read(dashboardSummaryProvider.future);
       await container.read(progressSummaryProvider.future);
+      await container.read(gamificationSummaryProvider.future);
 
-      expect(nutritionRepository.dayLoads, 2);
-      expect(dashboardRepository.loads, 2);
-      expect(progressLoads, 2);
+      await controller.addFoodEntry(
+        AddFoodEntryInput(
+          date: _day.date,
+          mealTypeId: 'meal-1',
+          food: _food,
+          quantity: 100,
+        ),
+      );
+      await container.read(nutritionDayProvider.future);
+      await container.read(dashboardSummaryProvider.future);
+      await container.read(progressSummaryProvider.future);
+      await container.read(gamificationSummaryProvider.future);
+
+      await controller.repeatFoodEntry(
+        RepeatFoodEntryInput(
+          date: _day.date,
+          mealTypeId: 'meal-1',
+          entry: _entry,
+        ),
+      );
+      await container.read(nutritionDayProvider.future);
+      await container.read(dashboardSummaryProvider.future);
+      await container.read(progressSummaryProvider.future);
+      await container.read(gamificationSummaryProvider.future);
+
+      await controller.deleteFoodEntry(_entry.id);
+      await container.read(nutritionDayProvider.future);
+      await container.read(dashboardSummaryProvider.future);
+      await container.read(progressSummaryProvider.future);
+      await container.read(gamificationSummaryProvider.future);
+
+      expect(nutritionRepository.dayLoads, 5);
+      expect(dashboardRepository.loads, 5);
+      expect(progressLoads, 5);
+      expect(gamificationLoads, 5);
     },
   );
+
+  test('basarisiz entry mutation gamification verisini yenilemez', () async {
+    final repository = _FakeRepository(
+      mutationResult: const Failure(DatabaseException('Kayıt başarısız.')),
+    );
+    var loads = 0;
+    final container = ProviderContainer(
+      overrides: [
+        nutritionRepositoryProvider.overrideWithValue(repository),
+        gamificationSummaryProvider.overrideWith((ref) async {
+          loads++;
+          return _gamification;
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    final subscription = container.listen(
+      gamificationSummaryProvider,
+      (previous, next) {},
+      fireImmediately: true,
+    );
+    addTearDown(subscription.close);
+    await container.read(gamificationSummaryProvider.future);
+    await container.read(nutritionActionControllerProvider.future);
+
+    final saved = await container
+        .read(nutritionActionControllerProvider.notifier)
+        .updateFoodEntry(UpdateFoodEntryInput(entry: _entry, quantity: 100));
+    await container.pump();
+
+    expect(saved, isFalse);
+    expect(loads, 1);
+  });
 }
 
 const _values = NutritionValues(
@@ -97,6 +178,19 @@ final _day = NutritionDay(
     fatG: 70,
   ),
   meals: const [],
+);
+
+const _food = FoodItem(
+  id: 'food-1',
+  name: 'Yulaf Ezmesi',
+  source: 'public',
+  servingQuantity: 100,
+  servingUnit: 'g',
+  calories: 380,
+  proteinG: 13,
+  carbohydrateG: 68,
+  fatG: 7,
+  isFavorite: false,
 );
 
 const _dashboard = DashboardSummary(
@@ -140,12 +234,24 @@ const _progress = ProgressSummary(
   nutritionHistory: [],
 );
 
+const _gamification = GamificationSummary(
+  totalXp: 0,
+  level: 1,
+  currentLevelXp: 0,
+  nextLevelXp: 500,
+  weeklyStreak: 0,
+  achievements: [],
+);
+
 class _FakeRepository implements NutritionRepository {
+  _FakeRepository({this.mutationResult = const Success(null)});
+
+  final Result<void> mutationResult;
   var dayLoads = 0;
 
   @override
   Future<Result<void>> addFoodEntry(AddFoodEntryInput input) async =>
-      const Success(null);
+      mutationResult;
 
   @override
   Future<Result<FoodItem>> createCustomFood(CustomFoodInput input) {
@@ -153,8 +259,7 @@ class _FakeRepository implements NutritionRepository {
   }
 
   @override
-  Future<Result<void>> deleteFoodEntry(String entryId) async =>
-      const Success(null);
+  Future<Result<void>> deleteFoodEntry(String entryId) async => mutationResult;
 
   @override
   Future<Result<FoodCatalog>> loadCatalog() {
@@ -169,7 +274,7 @@ class _FakeRepository implements NutritionRepository {
 
   @override
   Future<Result<void>> repeatFoodEntry(RepeatFoodEntryInput input) async =>
-      const Success(null);
+      mutationResult;
 
   @override
   Future<Result<void>> setFavorite(String foodId, bool isFavorite) async =>
@@ -177,7 +282,7 @@ class _FakeRepository implements NutritionRepository {
 
   @override
   Future<Result<void>> updateFoodEntry(UpdateFoodEntryInput input) async =>
-      const Success(null);
+      mutationResult;
 }
 
 class _FakeDashboardRepository implements DashboardRepository {

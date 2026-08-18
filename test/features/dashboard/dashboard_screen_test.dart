@@ -7,6 +7,8 @@ import 'package:fittrack/core/error/app_exception.dart';
 import 'package:fittrack/features/dashboard/domain/models/dashboard_summary.dart';
 import 'package:fittrack/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:fittrack/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:fittrack/features/gamification/domain/models/gamification_models.dart';
+import 'package:fittrack/features/gamification/presentation/providers/gamification_providers.dart';
 import 'package:fittrack/features/workouts/domain/models/workout_session.dart';
 import 'package:fittrack/features/workouts/domain/repositories/workout_repository.dart';
 import 'package:fittrack/features/workouts/presentation/providers/workout_providers.dart';
@@ -137,14 +139,51 @@ void main() {
     expect(find.byKey(const Key('start-workout')), findsNothing);
     expect(find.byKey(const Key('resume-workout')), findsNothing);
   });
+
+  testWidgets('gamification hatasi Dashboard verisini etkilemez', (
+    tester,
+  ) async {
+    await _pumpDashboard(
+      tester,
+      repository: _WorkoutRepository(),
+      activeWorkout: (ref) async => null,
+      gamification: (ref) async => throw StateError('gamification failed'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Merhaba, QA'), findsOneWidget);
+    expect(find.byKey(const Key('gamification-error')), findsOneWidget);
+  });
+
+  testWidgets('pull-to-refresh gamification verisini yeniler', (tester) async {
+    var loads = 0;
+    await _pumpDashboard(
+      tester,
+      repository: _WorkoutRepository(),
+      activeWorkout: (ref) async => null,
+      gamification: (ref) async {
+        loads++;
+        return _gamification;
+      },
+    );
+    await tester.pumpAndSettle();
+    expect(loads, 1);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 500));
+    await tester.pumpAndSettle();
+
+    expect(loads, 2);
+  });
 }
 
 typedef _ActiveWorkoutBuilder = Future<WorkoutSessionModel?> Function(Ref ref);
+typedef _GamificationBuilder = Future<GamificationSummary> Function(Ref ref);
 
 Future<void> _pumpDashboard(
   WidgetTester tester, {
   required _WorkoutRepository repository,
   required _ActiveWorkoutBuilder activeWorkout,
+  _GamificationBuilder? gamification,
   DashboardSummary summary = _summary,
 }) async {
   tester.view.devicePixelRatio = 1;
@@ -174,6 +213,9 @@ Future<void> _pumpDashboard(
         dashboardSummaryProvider.overrideWith((ref) async => summary),
         workoutRepositoryProvider.overrideWithValue(repository),
         activeWorkoutProvider.overrideWith(activeWorkout),
+        gamificationSummaryProvider.overrideWith(
+          gamification ?? (ref) async => _gamification,
+        ),
       ],
       child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
     ),
@@ -251,6 +293,21 @@ final _activeWorkout = WorkoutSessionModel(
         WorkoutSetEntry(id: 'set-2', setNumber: 2, isCompleted: false),
       ],
     ),
+  ],
+);
+
+const _gamification = GamificationSummary(
+  totalXp: 100,
+  level: 1,
+  currentLevelXp: 100,
+  nextLevelXp: 500,
+  weeklyStreak: 1,
+  achievements: [
+    Achievement(type: AchievementType.firstStep, isUnlocked: true),
+    Achievement(type: AchievementType.consistency, isUnlocked: false),
+    Achievement(type: AchievementType.nutritionTracker, isUnlocked: false),
+    Achievement(type: AchievementType.hydrationRoutine, isUnlocked: false),
+    Achievement(type: AchievementType.bodyAnalyst, isUnlocked: false),
   ],
 );
 

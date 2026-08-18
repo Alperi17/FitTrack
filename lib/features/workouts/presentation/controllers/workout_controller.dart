@@ -1,5 +1,6 @@
 import 'package:fittrack/core/data/result.dart';
 import 'package:fittrack/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:fittrack/features/gamification/presentation/providers/gamification_providers.dart';
 import 'package:fittrack/features/progress/presentation/providers/progress_providers.dart';
 import 'package:fittrack/features/workouts/domain/models/workout_session.dart';
 import 'package:fittrack/features/workouts/presentation/providers/workout_providers.dart';
@@ -88,6 +89,7 @@ class WorkoutController extends AsyncNotifier<void> {
     ref.invalidate(workoutSessionProvider(sessionId));
     ref.invalidate(dashboardSummaryProvider);
     ref.invalidate(progressSummaryProvider);
+    ref.invalidate(gamificationSummaryProvider);
     return summary;
   }
 

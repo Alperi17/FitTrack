@@ -7,6 +7,8 @@ import 'package:fittrack/features/dashboard/domain/models/dashboard_summary.dart
 import 'package:fittrack/features/dashboard/presentation/controllers/water_controller.dart';
 import 'package:fittrack/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:fittrack/features/exercises/presentation/screens/exercise_catalog_screen.dart';
+import 'package:fittrack/features/gamification/presentation/providers/gamification_providers.dart';
+import 'package:fittrack/features/gamification/presentation/widgets/gamification_card.dart';
 import 'package:fittrack/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:fittrack/features/workouts/presentation/controllers/workout_controller.dart';
 import 'package:fittrack/features/workouts/presentation/providers/workout_providers.dart';
@@ -44,7 +46,16 @@ class DashboardScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(dashboardSummaryProvider),
       ),
       data: (data) => RefreshIndicator(
-        onRefresh: () => ref.refresh(dashboardSummaryProvider.future),
+        onRefresh: () async {
+          ref.invalidate(dashboardSummaryProvider);
+          ref.invalidate(gamificationSummaryProvider);
+          await ref.read(dashboardSummaryProvider.future);
+          try {
+            await ref.read(gamificationSummaryProvider.future);
+          } on Object {
+            // The optional card must not make Dashboard refresh fail.
+          }
+        },
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
@@ -67,6 +78,8 @@ class DashboardScreen extends ConsumerWidget {
                   _WaterOverview(data: data),
                   const SizedBox(height: 12),
                   _WorkoutOverview(data: data),
+                  const SizedBox(height: 12),
+                  const GamificationCard(),
                   const SizedBox(height: 12),
                   _ProgressOverview(data: data),
                 ],

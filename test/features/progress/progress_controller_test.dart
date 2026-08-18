@@ -2,6 +2,8 @@ import 'package:fittrack/core/data/result.dart';
 import 'package:fittrack/features/dashboard/domain/models/dashboard_summary.dart';
 import 'package:fittrack/features/dashboard/domain/repositories/dashboard_repository.dart';
 import 'package:fittrack/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:fittrack/features/gamification/domain/models/gamification_models.dart';
+import 'package:fittrack/features/gamification/presentation/providers/gamification_providers.dart';
 import 'package:fittrack/features/progress/domain/models/progress_models.dart';
 import 'package:fittrack/features/progress/domain/repositories/progress_repository.dart';
 import 'package:fittrack/features/progress/presentation/controllers/progress_controller.dart';
@@ -13,10 +15,15 @@ void main() {
   test('kilo ekleme progress ve dashboard verilerini yeniler', () async {
     final progressRepository = _FakeProgressRepository();
     final dashboardRepository = _FakeDashboardRepository();
+    var gamificationLoads = 0;
     final container = ProviderContainer(
       overrides: [
         progressRepositoryProvider.overrideWithValue(progressRepository),
         dashboardRepositoryProvider.overrideWithValue(dashboardRepository),
+        gamificationSummaryProvider.overrideWith((ref) async {
+          gamificationLoads++;
+          return _gamification;
+        }),
       ],
     );
     addTearDown(container.dispose);
@@ -30,10 +37,17 @@ void main() {
       (previous, next) {},
       fireImmediately: true,
     );
+    final gamificationSubscription = container.listen(
+      gamificationSummaryProvider,
+      (previous, next) {},
+      fireImmediately: true,
+    );
     addTearDown(progressSubscription.close);
     addTearDown(dashboardSubscription.close);
+    addTearDown(gamificationSubscription.close);
     await container.read(progressSummaryProvider.future);
     await container.read(dashboardSummaryProvider.future);
+    await container.read(gamificationSummaryProvider.future);
     await container.read(progressControllerProvider.future);
 
     final saved = await container
@@ -49,6 +63,7 @@ void main() {
     expect(progressRepository.adds, 1);
     expect(progressRepository.loads, 2);
     expect(dashboardRepository.loads, 2);
+    expect(gamificationLoads, 1);
   });
 
   test('tarih araligi secimi provider durumunu degistirir', () {
@@ -62,13 +77,18 @@ void main() {
     expect(container.read(progressRangeProvider), ProgressRange.thirtyDays);
   });
 
-  test('vucut olcumu yalniz ilgili provider verisini yeniler', () async {
+  test('vucut olcumu ilgili seri ve gamification verisini yeniler', () async {
     final progressRepository = _FakeProgressRepository();
     final dashboardRepository = _FakeDashboardRepository();
+    var gamificationLoads = 0;
     final container = ProviderContainer(
       overrides: [
         progressRepositoryProvider.overrideWithValue(progressRepository),
         dashboardRepositoryProvider.overrideWithValue(dashboardRepository),
+        gamificationSummaryProvider.overrideWith((ref) async {
+          gamificationLoads++;
+          return _gamification;
+        }),
       ],
     );
     addTearDown(container.dispose);
@@ -91,12 +111,19 @@ void main() {
       (previous, next) {},
       fireImmediately: true,
     );
+    final gamificationSubscription = container.listen(
+      gamificationSummaryProvider,
+      (previous, next) {},
+      fireImmediately: true,
+    );
     addTearDown(bodySubscription.close);
     addTearDown(progressSubscription.close);
     addTearDown(dashboardSubscription.close);
+    addTearDown(gamificationSubscription.close);
     await container.read(bodyMeasurementsProvider(query).future);
     await container.read(progressSummaryProvider.future);
     await container.read(dashboardSummaryProvider.future);
+    await container.read(gamificationSummaryProvider.future);
     await container.read(progressControllerProvider.future);
 
     final saved = await container
@@ -110,12 +137,14 @@ void main() {
         );
     await container.pump();
     await container.read(bodyMeasurementsProvider(query).future);
+    await container.read(gamificationSummaryProvider.future);
 
     expect(saved, isTrue);
     expect(progressRepository.bodyAdds, 1);
     expect(progressRepository.bodyLoads, 2);
     expect(progressRepository.loads, 1);
     expect(dashboardRepository.loads, 1);
+    expect(gamificationLoads, 2);
   });
 }
 
@@ -138,6 +167,15 @@ const _emptySummary = ProgressSummary(
   workoutHistory: [],
   personalRecords: [],
   nutritionHistory: [],
+);
+
+const _gamification = GamificationSummary(
+  totalXp: 0,
+  level: 1,
+  currentLevelXp: 0,
+  nextLevelXp: 500,
+  weeklyStreak: 0,
+  achievements: [],
 );
 
 const _dashboard = DashboardSummary(

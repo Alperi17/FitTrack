@@ -1,6 +1,9 @@
 import 'package:fittrack/core/data/result.dart';
+import 'package:fittrack/core/error/app_exception.dart';
 import 'package:fittrack/features/dashboard/domain/models/dashboard_summary.dart';
 import 'package:fittrack/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:fittrack/features/gamification/domain/models/gamification_models.dart';
+import 'package:fittrack/features/gamification/presentation/providers/gamification_providers.dart';
 import 'package:fittrack/features/progress/domain/models/progress_models.dart';
 import 'package:fittrack/features/progress/presentation/providers/progress_providers.dart';
 import 'package:fittrack/features/workouts/domain/models/workout_session.dart';
@@ -14,6 +17,7 @@ void main() {
   test('workout tamamlama dashboard ve progress verilerini yeniler', () async {
     var dashboardLoads = 0;
     var progressLoads = 0;
+    var gamificationLoads = 0;
     final container = ProviderContainer(
       overrides: [
         workoutRepositoryProvider.overrideWithValue(_Repository()),
@@ -24,6 +28,10 @@ void main() {
         progressSummaryProvider.overrideWith((ref) async {
           progressLoads++;
           return _progress;
+        }),
+        gamificationSummaryProvider.overrideWith((ref) async {
+          gamificationLoads++;
+          return _gamification;
         }),
       ],
     );
@@ -38,10 +46,17 @@ void main() {
       (previous, next) {},
       fireImmediately: true,
     );
+    final gamificationSubscription = container.listen(
+      gamificationSummaryProvider,
+      (previous, next) {},
+      fireImmediately: true,
+    );
     addTearDown(dashboardSubscription.close);
     addTearDown(progressSubscription.close);
+    addTearDown(gamificationSubscription.close);
     await container.read(dashboardSummaryProvider.future);
     await container.read(progressSummaryProvider.future);
+    await container.read(gamificationSummaryProvider.future);
     await container.read(workoutControllerProvider.future);
 
     final result = await container
@@ -49,11 +64,50 @@ void main() {
         .completeWorkout('session-id');
     await container.read(dashboardSummaryProvider.future);
     await container.read(progressSummaryProvider.future);
+    await container.read(gamificationSummaryProvider.future);
 
     expect(result?.sessionId, 'session-id');
     expect(dashboardLoads, 2);
     expect(progressLoads, 2);
+    expect(gamificationLoads, 2);
   });
+
+  test(
+    'basarisiz workout completion gamification verisini yenilemez',
+    () async {
+      var loads = 0;
+      final container = ProviderContainer(
+        overrides: [
+          workoutRepositoryProvider.overrideWithValue(
+            _Repository(
+              result: const Failure(DatabaseException('Tamamlanamadı.')),
+            ),
+          ),
+          gamificationSummaryProvider.overrideWith((ref) async {
+            loads++;
+            return _gamification;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+      final subscription = container.listen(
+        gamificationSummaryProvider,
+        (previous, next) {},
+        fireImmediately: true,
+      );
+      addTearDown(subscription.close);
+      await container.read(gamificationSummaryProvider.future);
+      await container.read(workoutControllerProvider.future);
+
+      final result = await container
+          .read(workoutControllerProvider.notifier)
+          .completeWorkout('session-id');
+      await container.pump();
+
+      expect(result, isNull);
+      expect(loads, 1);
+    },
+  );
 }
 
 const _dashboard = DashboardSummary(
@@ -97,9 +151,23 @@ const _progress = ProgressSummary(
   nutritionHistory: [],
 );
 
+const _gamification = GamificationSummary(
+  totalXp: 0,
+  level: 1,
+  currentLevelXp: 0,
+  nextLevelXp: 500,
+  weeklyStreak: 0,
+  achievements: [],
+);
+
 class _Repository implements WorkoutRepository {
+  const _Repository({this.result});
+
+  final Result<WorkoutSummary>? result;
+
   @override
   Future<Result<WorkoutSummary>> completeWorkout(String sessionId) async =>
+      result ??
       Success(
         WorkoutSummary(
           sessionId: sessionId,

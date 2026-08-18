@@ -1,5 +1,6 @@
 import 'package:fittrack/core/data/result.dart';
 import 'package:fittrack/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:fittrack/features/gamification/presentation/providers/gamification_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class WaterController extends AsyncNotifier<void> {
@@ -21,6 +22,7 @@ class WaterController extends AsyncNotifier<void> {
     };
     if (result is Success<void>) {
       ref.invalidate(dashboardSummaryProvider);
+      ref.invalidate(gamificationSummaryProvider);
     }
   }
 }
