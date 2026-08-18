@@ -1,5 +1,7 @@
 # FitTrack
 
+[![Flutter CI](https://github.com/Alperi17/FitTrack/actions/workflows/flutter.yml/badge.svg)](https://github.com/Alperi17/FitTrack/actions/workflows/flutter.yml)
+
 Flutter ve Supabase kullanılarak geliştirilen kişisel fitness takip uygulaması.
 
 FitTrack; antrenman programlama, workout takibi, beslenme, su takibi, ilerleme, AI Coach, bildirimler ve hafif gamification özelliklerini tek bir mobil uygulamada birleştirir.
@@ -38,7 +40,6 @@ FitTrack; antrenman programlama, workout takibi, beslenme, su takibi, ilerleme, 
 ### 💧 Hydration
 - Günlük su takibi
 - Su hedefi
-- Yerel su hatırlatıcıları
 
 ### 📈 Progress
 - Kilo takibi ve grafikler
@@ -56,8 +57,8 @@ FitTrack; antrenman programlama, workout takibi, beslenme, su takibi, ilerleme, 
 
 ### 🔔 Notifications
 - Workout hatırlatıcıları
-- Öğün/kalori hatırlatıcıları
-- Su hatırlatıcıları
+- Öğün hatırlatıcıları
+- Günlük kalori hatırlatıcıları
 - Auth lifecycle cleanup
 
 ### 🎮 Gamification Lite
@@ -77,7 +78,8 @@ FitTrack; antrenman programlama, workout takibi, beslenme, su takibi, ilerleme, 
 | Riverpod | State management |
 | fl_chart | İlerleme ve ölçüm grafikleri |
 | Gemini | AI Coach |
-| Android / iOS | Mobil platformlar |
+| Android | Doğrulanmış mobil platform |
+| iOS | Flutter platform scaffold'u; entegrasyon ve QA kapsam dışı |
 
 ## 🏗️ Architecture
 
@@ -159,6 +161,28 @@ cd FitTrack
 flutter pub get
 ```
 
+### Supabase backend kurulumu
+
+Repository, veritabanı migration'larını ve `ai-coach` Edge Function'ını içerir. Supabase CLI'ı proje bağımlılığı üzerinden çalıştırmak için:
+
+```powershell
+npm install
+npx supabase login
+npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase db push
+```
+
+AI Coach için Gemini secret'larını tanımlayıp Edge Function'ı deploy edin:
+
+```powershell
+npx supabase secrets set GEMINI_API_KEY=YOUR_GEMINI_API_KEY GEMINI_MODEL=gemini-3.6-flash
+npx supabase functions deploy ai-coach
+```
+
+Yerel Edge Function geliştirmesinde `supabase/functions/.env.example` dosyasını `.env` olarak kopyalayın ve yalnız yerel değerlerle doldurun. `.env` dosyaları Git tarafından izlenmez.
+
+### Uygulamayı çalıştırma
+
 Supabase bağlantısı build-time değişkenleriyle verilir:
 
 ```powershell
@@ -166,6 +190,8 @@ flutter run --dart-define=SUPABASE_URL=https://PROJECT.supabase.co --dart-define
 ```
 
 Eski Supabase projeleri için `SUPABASE_ANON_KEY` geriye dönük fallback olarak desteklenir.
+
+CI, Flutter `3.44.0` ile `flutter analyze` ve tüm Flutter testlerini her push ve pull request'te çalıştırır.
 
 ## 🔒 Security
 
